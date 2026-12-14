@@ -112,6 +112,11 @@ summary::after{color:var(--blue)}
 #opts .opt.on .ic svg{background:rgba(200,245,138,.16)}
 nav{margin-bottom:max(34px,calc(6px + env(safe-area-inset-bottom,0px)))}
 main{padding-bottom:100px}
+@media (display-mode:standalone){
+html{height:100vh}
+nav{top:calc(100vh - 24px);bottom:auto;margin-bottom:0;transform:translateY(-100%)}
+main{padding-bottom:64px}
+}
 </style></head><body><main>
 <h1>Gym Log</h1>
 <p>Let’s crush today’s workout</p>
