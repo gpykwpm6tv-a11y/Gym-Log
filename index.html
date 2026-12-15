@@ -5,7 +5,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Gym Log">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="theme-color" content="#06121a">
 <meta name="claude:search" content="A gym workout tracker for logging exercises, weights and reps from a phone. It shows your last and best weight for each exercise and a history by day.">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
@@ -110,13 +110,8 @@ summary::after{color:var(--blue)}
 #opts .opt.on{background:rgba(200,245,138,.14)}
 #opts .opt.on .ic{color:var(--blue);font-weight:600}
 #opts .opt.on .ic svg{background:rgba(200,245,138,.16)}
-nav{margin-bottom:max(34px,calc(6px + env(safe-area-inset-bottom,0px)))}
+nav{margin-bottom:max(12px,calc(6px + env(safe-area-inset-bottom,0px)))}
 main{padding-bottom:100px}
-@media (display-mode:standalone){
-html{height:100vh}
-nav{top:calc(100vh - 24px);bottom:auto;margin-bottom:0;transform:translateY(-100%)}
-main{padding-bottom:64px}
-}
 </style></head><body><main>
 <h1>Gym Log</h1>
 <p>Let’s crush today’s workout</p>
