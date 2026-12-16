@@ -184,6 +184,14 @@ nav button{font-size:14px;padding-left:2px;padding-right:2px}
 #opts .opt .rm.sure{color:var(--red);opacity:1;font-weight:600}
 main{width:100%}
 #history p,#progList p{border-radius:18px;padding:12px 14px}
+#nudge{display:flex;align-items:center;gap:10px;margin:8px 0;padding:10px 12px;border-radius:18px;background:linear-gradient(135deg,rgba(200,245,138,.22),rgba(200,245,138,.06));border:1px solid rgba(200,245,138,.4)}
+#nudge[hidden]{display:none}
+#nudge .ic2{font-size:22px;color:var(--blue);flex:none}
+#nudge div{flex:1;min-width:0}
+#nudge b{display:block;font-size:14px}
+#nudge small{display:block;color:var(--mute);font-size:12px;margin-top:1px}
+#nudge .use{flex:none;min-width:0;min-height:40px;padding:0 14px;background:var(--blue);color:#0c1a10;border:0;border-radius:99px;font-weight:700}
+#nudge .no{flex:none;min-width:0;width:30px;min-height:30px;padding:0;background:none;border:0;color:var(--mute)}
 </style></head><body><main>
 <h1>Gym Log</h1>
 <p>Let’s crush today’s workout</p>
@@ -199,6 +207,7 @@ main{width:100%}
 <div class="row"><button id="add" disabled>Save exercise</button></div>
 </div>
 <p id="stats">Pick an exercise.</p>
+<div id="nudge" hidden></div>
 <div class="row"><span style="flex:1;color:var(--mute)">Weight unit</span><select id="unit" aria-label="Unit"><option>kg</option><option>lb</option></select></div>
 <div id="sets"></div>
 <button id="addSet">Add set</button>
@@ -460,6 +469,27 @@ const key="gymlog";
 function el(tag,text,cls){const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e}
 const kg=s=>s.unit==="lb"?s.w*0.45359237:s.w;
 let filled;
+function nudge(){
+ const box=$("nudge"),ex=$("ex").value,today=new Date().toDateString();
+ box.hidden=true;box.replaceChildren();
+ const days=new Map();
+ for(const s of sets){const k=new Date(s.ts).toDateString();if(s.ex!==ex||k===today)continue;if(!days.has(k))days.set(k,[]);days.get(k).push(s)}
+ const sess=[...days.values()].map(a=>({ts:a[0].ts,unit:a[0].unit,w:Math.max(...a.map(x=>x.w)),kg:Math.max(...a.map(kg))})).sort((a,b)=>b.ts-a.ts);
+ if(sess.length<3)return;
+ const t=sess.slice(0,3);
+ if(!t.every(s=>Math.abs(s.kg-t[0].kg)<.05)||!(t[0].w>0))return;
+ const u=t[0].unit,next=Math.round((t[0].w+(u==="lb"?5:2.5))*10)/10;
+ if(sets.some(s=>s.ex===ex&&new Date(s.ts).toDateString()===today&&kg(s)>t[0].kg+.05))return;
+ if(!plan.some(p=>!p.done&&parseFloat(p.w)<next))return;
+ let d={};try{d=JSON.parse(localStorage.getItem("gymlogdismiss"))||{}}catch(e){}
+ if(d[ex]===today)return;
+ const txt=el("div"),use=el("button","Use "+next,"use"),no=el("button","\u2715","no");
+ txt.append(el("b","Ready to go heavier?"),el("small",`${t[0].w} ${u} for 3 sessions in a row. Try ${next} ${u} today.`));
+ use.onclick=()=>{for(const p of plan)if(!p.done)p.w=next;drawSets();box.hidden=true;$("msg").textContent=`Weights set to ${next} ${u}.`};
+ no.setAttribute("aria-label","Dismiss");
+ no.onclick=()=>{d[ex]=today;try{localStorage.setItem("gymlogdismiss",JSON.stringify(d))}catch(e){}box.hidden=true};
+ box.append(el("span","\u2197","ic2"),txt,use,no);box.hidden=false;
+}
 function stats(){
  prog();
  $("cur").replaceChildren(row_($("ex").value));
@@ -467,6 +497,7 @@ function stats(){
  const n=$("ex").value.trim().toLowerCase();
  const m=sets.filter(s=>s.ex.toLowerCase()===n);
  if(n!==filled){filled=n;plan=buildPlan(m);unit=m[0]?m[0].unit:"kg";drawSets()}
+ nudge();
  if(!m.length){$("stats").textContent=n?"First time logging this one.":"Pick an exercise.";return}
  const best=m.reduce((a,b)=>kg(b)>kg(a)?b:a),l=m[0];
  $("stats").textContent=`Last: ${l.w} ${l.unit} × ${l.reps}. Best: ${best.w} ${best.unit} × ${best.reps}.`;
@@ -614,4 +645,5 @@ $("file").onchange=async()=>{
   location.reload();
  }catch(e){$("msg").textContent="That file isn\u2019t a Gym Log backup."}
 };
+if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 </script></body></html>
