@@ -192,6 +192,28 @@ main{width:100%}
 #nudge small{display:block;color:var(--mute);font-size:12px;margin-top:1px}
 #nudge .use{flex:none;min-width:0;min-height:40px;padding:0 14px;background:var(--blue);color:#0c1a10;border:0;border-radius:99px;font-weight:700}
 #nudge .no{flex:none;min-width:0;width:30px;min-height:30px;padding:0;background:none;border:0;color:var(--mute)}
+.cal button::after{content:"";width:5px;height:5px;border-radius:50%;background:transparent;margin-top:3px}
+.cal .tr::after{background:var(--blue)}
+.cal [aria-pressed="true"].tr::after{background:#0c1a10}
+.cal button::after{width:11px;height:11px;box-sizing:border-box;border:1.5px solid transparent;margin-top:3px}
+.cal .tr::after{background:radial-gradient(circle,var(--blue) 0 30%,transparent 34%);border-color:var(--blue)}
+.cal [aria-pressed="true"].tr::after{background:radial-gradient(circle,#0c1a10 0 30%,transparent 34%);border-color:#0c1a10}
+.sh .wu{display:flex;align-items:center;justify-content:center;width:52px;flex:none;height:22px;min-height:22px;padding:0;font-size:11px;font-weight:500;border-radius:99px;background:none;border:1px solid rgba(255,255,255,.18);color:var(--mute)}
+.sh .wu.sp{border-color:transparent}
+.sh .wu.on{background:rgba(200,245,138,.2);border-color:var(--blue);color:var(--blue)}
+.sh{height:26px;margin-bottom:2px}
+.sh .wu{width:52px;height:24px;min-height:24px;font-size:11px;font-weight:600;letter-spacing:.2px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);color:var(--mute)}
+.sh .wu.sp{background:none;border-color:transparent}
+.sh .wu.on{background:rgba(200,245,138,.2);border-color:rgba(200,245,138,.6);color:var(--blue)}
+.sh .sp{width:52px}
+.swipe{position:relative;overflow:hidden;border-radius:14px}
+.bk{position:absolute;right:0;top:0;bottom:0;width:0;background:#e5534b;color:#fff;font-weight:600;display:flex;align-items:center;padding-left:14px;white-space:nowrap;overflow:hidden;border-radius:14px}
+.bk.armed{background:#c4302b}
+.set-row{touch-action:pan-y;transition:transform .16s ease}
+.set-row.swiping{transition:none}
+.set-row .ok.holding{background:#ffd27a;color:#2a1c00}
+.bk{visibility:hidden}
+.bk.on{visibility:visible}
 </style></head><body><main>
 <h1>Gym Log</h1>
 <p>Let’s crush today’s workout</p>
@@ -211,7 +233,7 @@ main{width:100%}
 <div class="row"><span style="flex:1;color:var(--mute)">Weight unit</span><select id="unit" aria-label="Unit"><option>kg</option><option>lb</option></select></div>
 <div id="sets"></div>
 <button id="addSet">Add set</button>
-<p class="cap" style="text-align:center">Hold <b>Log</b> to delete a set you haven’t logged.</p>
+<p class="cap" style="text-align:center">Hold <b>Log</b> on set 1 for a warm-up (not counted in progression or muscles). Swipe a set left to delete it.</p>
 </div></section>
 <p id="msg" role="status">Loading your log…</p>
 <section id="t-muscles" hidden>
@@ -257,15 +279,15 @@ let weekly=false;
 for(const [id,v] of [["vDay",false],["vWeek",true]])$(id).onclick=()=>{weekly=v;$("vDay").setAttribute("aria-pressed",!v);$("vWeek").setAttribute("aria-pressed",v);render()};
 let shown=monday(Date.now()).getTime();
 function body(){
- const today=new Date().toDateString(),cal=$("cal");
+ const today=new Date().toDateString(),cal=$("cal"),trained=new Set(sets.map(s=>new Date(s.ts).toDateString()));
  const first=monday(Math.min(Date.now()-182*864e5,...sets.map(s=>s.ts))),last=monday(Date.now()+28*864e5);
  const weeks=[];for(const m=new Date(first);m<=last;m.setDate(m.getDate()+7))weeks.push(new Date(m));
  const keep=shown;
  cal.replaceChildren(...weeks.map(m=>{const w=el("div","","wk");w.append(...[0,1,2,3,4,5,6].map(i=>{
   const d=new Date(m);d.setDate(m.getDate()+i);
-  const k=d.toDateString(),b=el("button","",(d.getDay()%6?"":"we")+(d>new Date()?" later":""));
+  const k=d.toDateString(),b=el("button","",(d.getDay()%6?"":"we")+(d>new Date()?" later":"")+(trained.has(k)?" tr":""));
   b.append(el("small",["SUN","MON","TUE","WED","THU","FRI","SAT"][d.getDay()]),el("span",String(d.getDate())));
-  b.setAttribute("aria-pressed",k===day);b.setAttribute("aria-label",k+(k===today?", today":""));
+  b.setAttribute("aria-pressed",k===day);b.setAttribute("aria-label",k+(k===today?", today":"")+(trained.has(k)?", workout logged":""));
   b.onclick=()=>{day=k;render()};return b}));return w}));
  const label=t=>{const d=new Date(t);d.setDate(d.getDate()+3);$("month").textContent=d.toLocaleDateString(undefined,{month:"long",year:"numeric"})};
  cal.onscroll=()=>{const m=cal.clientWidth&&weeks[Math.round(cal.scrollLeft/cal.clientWidth)];if(m){shown=m.getTime();label(shown)}};
@@ -275,7 +297,7 @@ function body(){
  const from=weekly?monday(day):new Date(day),to=new Date(from);to.setDate(to.getDate()+(weekly?7:1));
  const [mid,hi]=weekly?[6,12]:[3,6];
  $("l1").textContent=`under ${mid} sets`;$("l2").textContent=`${mid} to under ${hi}`;$("l3").textContent=`${hi}+`;
- for(const s of sets){if(s.ts<from||s.ts>=to)continue;
+ for(const s of sets){if(s.wu||s.ts<from||s.ts>=to)continue;
   const [a,b]=musOf(s.ex);if(!a)missing++;
   for(const [list,part] of [[a,1],[b,.5]])for(const k of list){score[k]=(score[k]||0)+part}}
  const man=(cx,list,label)=>`<g transform="translate(${cx})"><g class="skin"><ellipse cy="15" rx="9" ry="12"/>${both(`<path d="${half}"/>`)}</g>${both(list.map(([k,d])=>`<path class="m" d="${d}" style="fill:${!score[k]?"#4a5054":score[k]>=hi?"#99080f":score[k]>=mid?"#e0483e":"#f29a91"}"/>`).join(""))}<text y="228">${label}</text></g>`;
@@ -413,7 +435,7 @@ function centerTab(){
 }
 $("pick").addEventListener("toggle",centerTab);
 function prog(){
- const ex=$("ex").value,mine=sets.filter(s=>s.ex===ex).sort((a,b)=>a.ts-b.ts);
+ const ex=$("ex").value,mine=sets.filter(s=>s.ex===ex&&!s.wu).sort((a,b)=>a.ts-b.ts);
  const days=new Map();
  for(const s of mine){const k=new Date(s.ts).toDateString();if(!days.has(k))days.set(k,[]);days.get(k).push(s)}
  const sess=[...days.values()].map(a=>({ts:a[0].ts,sets:a,top:Math.max(...a.map(kg))}));
@@ -473,13 +495,13 @@ function nudge(){
  const box=$("nudge"),ex=$("ex").value,today=new Date().toDateString();
  box.hidden=true;box.replaceChildren();
  const days=new Map();
- for(const s of sets){const k=new Date(s.ts).toDateString();if(s.ex!==ex||k===today)continue;if(!days.has(k))days.set(k,[]);days.get(k).push(s)}
+ for(const s of sets){const k=new Date(s.ts).toDateString();if(s.wu||s.ex!==ex||k===today)continue;if(!days.has(k))days.set(k,[]);days.get(k).push(s)}
  const sess=[...days.values()].map(a=>({ts:a[0].ts,unit:a[0].unit,w:Math.max(...a.map(x=>x.w)),kg:Math.max(...a.map(kg))})).sort((a,b)=>b.ts-a.ts);
  if(sess.length<3)return;
  const t=sess.slice(0,3);
  if(!t.every(s=>Math.abs(s.kg-t[0].kg)<.05)||!(t[0].w>0))return;
  const u=t[0].unit,next=Math.round((t[0].w+(u==="lb"?5:2.5))*10)/10;
- if(sets.some(s=>s.ex===ex&&new Date(s.ts).toDateString()===today&&kg(s)>t[0].kg+.05))return;
+ if(sets.some(s=>!s.wu&&s.ex===ex&&new Date(s.ts).toDateString()===today&&kg(s)>t[0].kg+.05))return;
  if(!plan.some(p=>!p.done&&parseFloat(p.w)<next))return;
  let d={};try{d=JSON.parse(localStorage.getItem("gymlogdismiss"))||{}}catch(e){}
  if(d[ex]===today)return;
@@ -514,7 +536,7 @@ function render(){
   const row=el("div","","set"),b=el("button","Delete");
   b.onclick=async()=>{if(b.textContent==="Delete"){b.textContent="Tap to confirm";setTimeout(()=>b.textContent="Delete",3000);return}
    try{await store.remove(s.id)}catch(e){$("msg").textContent="Couldn’t delete. Try again."}};
-  row.append(row_(`${s.ex}`),el("span",`${s.w} ${s.unit} × ${s.reps}`),b);h.append(row);
+  row.append(row_(`${s.ex}`),el("span",`${s.w} ${s.unit} × ${s.reps}${s.wu?" · warm-up":""}`),b);h.append(row);
  }
  stats();
 }
@@ -547,18 +569,18 @@ function ready(t){$("msg").textContent=t;$("add").disabled=false;if(sets[0])fill
 function buildPlan(m){
  const day=s=>new Date(s.ts).toDateString(),today=new Date().toDateString(),asc=[...m].reverse();
  const mine=asc.filter(s=>day(s)===today);
- if(mine.length){const p=mine.map(s=>({w:s.w,r:s.reps,done:true})),l=mine[mine.length-1];p.push({w:l.w,r:l.reps,done:false});return p}
+ if(mine.length){const p=mine.map(s=>({w:s.w,r:s.reps,done:true,wu:!!s.wu})),l=[...mine].reverse().find(s=>!s.wu)||mine[mine.length-1];p.push({w:l.w,r:l.reps,done:false});return p}
  const prev=m.find(s=>day(s)!==today);
  if(!prev)return[0,1,2].map(()=>({w:0,r:12,done:false}));
- const p=asc.filter(s=>day(s)===day(prev)).map(s=>({w:s.w,r:s.reps,done:false}));
- while(p.length<3)p.push({...p[p.length-1]});
+ const p=asc.filter(s=>day(s)===day(prev)).map(s=>({w:s.w,r:s.reps,done:false,wu:!!s.wu}));
+ while(p.length<3)p.push({...p[p.length-1],wu:false});
  return p;
 }
 let plan=[],unit="kg";
 function drawSets(){
  const box=$("sets");box.replaceChildren();$("unit").value=unit;
    plan.forEach((p,i)=>{
-  const row=el("div","","set-row"+(p.done?" done":""));
+  const row=el("div","","set-row"+(p.done?" done":"")),wrap=el("div","","swipe"),bk=el("div","Delete","bk");
   const stepper=(key,step,min,label,mode)=>{
    const g=el("div","","grp"),m=el("button","\u2212"),pl=el("button","+"),inp=el("input","","num");
    inp.type="number";inp.inputMode=mode;inp.min=min;if(mode==="decimal")inp.step="any";inp.value=p[key];
@@ -571,13 +593,15 @@ function drawSets(){
   };
   const [wg,wi,wm,wp]=stepper("w",2.5,0,"Weight","decimal"),[rg,ri,rm_,rp]=stepper("r",1,1,"Reps","numeric");
   const top=el("div","","sh"),line=el("div","","sl");
-  top.append(el("span","Set "+(i+1)+(p.done?" \u2713":""),"sn"),el("span","Weight","lbl"),el("span","Reps","lbl"),el("span","","sp"));line.append(wg,rg);
+  if(i>0&&!p.done)p.wu=false;
+  const wuEl=p.done?el("span",p.wu?"Warm-up":"","wu"+(p.wu?" on":" sp")):(i>0||!p.wu)?el("span","","wu sp"):(()=>{const b=el("button","Warm-up","wu"+(p.wu?" on":""));b.setAttribute("aria-pressed",!!p.wu);b.setAttribute("aria-label","Warm-up set "+(i+1));b.onclick=()=>{p.wu=!p.wu;drawSets()};return b})();
+  top.append(el("span","Set "+(i+1)+(p.done?" \u2713":""),"sn"),el("span","Weight","lbl"),el("span","Reps","lbl"),wuEl);line.append(wg,rg);
   if(p.done){for(const e of [wi,wm,wp,ri,rm_,rp])e.disabled=true;line.append(el("span","","gap"))}
   else{
    const ok=el("button","Log","ok");let t,held=false;
-   ok.setAttribute("aria-label","Log set "+(i+1)+". Hold to delete this set.");
+   ok.setAttribute("aria-label","Log set "+(i+1)+(i===0?". Hold to mark as a warm-up.":""));
    const stop=()=>{clearTimeout(t);ok.classList.remove("holding")};
-   ok.onpointerdown=()=>{held=false;ok.classList.add("holding");t=setTimeout(()=>{held=true;stop();plan.splice(plan.indexOf(p),1);drawSets();$("msg").textContent=`Deleted set ${i+1}.`},600)};
+   ok.onpointerdown=()=>{held=false;if(i>0)return;ok.classList.add("holding");t=setTimeout(()=>{held=true;stop();p.wu=!p.wu;drawSets();$("msg").textContent=p.wu?"Marked as a warm-up.":"Warm-up removed."},600)};
    ok.onpointerup=ok.onpointerleave=ok.onpointercancel=stop;
    ok.oncontextmenu=e=>e.preventDefault();
    ok.onclick=async()=>{
@@ -585,13 +609,29 @@ function drawSets(){
     const ex=$("ex").value.trim(),wt=parseFloat(wi.value),rp2=parseInt(ri.value);
     if(!ex||!(wt>=0)||!(rp2>=1)){$("msg").textContent="Enter a weight and at least 1 rep.";return}
     ok.disabled=true;
-    try{await store.add({id:"s"+Date.now()+"_"+i,ts:Date.now(),ex,w:wt,reps:rp2,unit});p.w=wt;p.r=rp2;p.done=true;$("msg").textContent=`Logged set ${i+1}.`}
+    try{const entry={id:"s"+Date.now()+"_"+i,ts:Date.now(),ex,w:wt,reps:rp2,unit};if(p.wu)entry.wu=true;await store.add(entry);p.w=wt;p.r=rp2;p.done=true;$("msg").textContent=`Logged set ${i+1}.`}
     catch(e){$("msg").textContent="Couldn\u2019t save that set. Try again."}
     drawSets();
    };
+   let sx=null,sy=0,dx=0,drag=false,pid=0;
+   const reset=()=>{sx=null;drag=false;dx=0;row.classList.remove("swiping");row.style.transform="";bk.style.width="0";bk.classList.remove("armed","on")};
+   row.addEventListener("pointerdown",e=>{sx=e.clientX;sy=e.clientY;dx=0;drag=false;pid=e.pointerId});
+   row.addEventListener("pointermove",e=>{
+    if(sx===null||e.pointerId!==pid)return;
+    const x=e.clientX-sx,y=e.clientY-sy;
+    if(!drag&&x<-12&&Math.abs(x)>Math.abs(y)*1.5){drag=true;stop();const a=wrap.getBoundingClientRect(),b=line.getBoundingClientRect();bk.style.top=(b.top-a.top)+"px";bk.style.height=b.height+"px";bk.style.bottom="auto";bk.classList.add("on");row.classList.add("swiping");try{row.setPointerCapture(pid)}catch(_){}}
+    if(drag){dx=Math.min(0,x);row.style.transform=`translateX(${dx}px)`;bk.style.width=-dx+"px";bk.classList.toggle("armed",dx<-90)}
+   });
+   row.addEventListener("pointerup",()=>{
+    if(!drag){sx=null;return}
+    if(dx<-90){row.classList.remove("swiping");row.style.transform="translateX(-110%)";bk.style.width="110%";setTimeout(()=>{plan.splice(plan.indexOf(p),1);drawSets();$("msg").textContent=`Deleted set ${i+1}.`},160)}
+    else reset();
+    sx=null;
+   });
+   row.addEventListener("pointercancel",reset);
    line.append(ok);
   }
-  row.append(top,line);box.append(row);
+  row.append(top,line);wrap.append(bk,row);box.append(wrap);
  });
 }
 $("addSet").onclick=()=>{const l=plan[plan.length-1];plan.push({w:l?l.w:0,r:l?l.r:12,done:false});drawSets()};
