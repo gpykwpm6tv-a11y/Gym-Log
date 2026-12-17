@@ -214,6 +214,12 @@ main{width:100%}
 .set-row .ok.holding{background:#ffd27a;color:#2a1c00}
 .bk{visibility:hidden}
 .bk.on{visibility:visible}
+.srch{flex:none;padding:0 4px 8px}
+.srch input{-webkit-appearance:none;appearance:none;width:100%;min-height:40px;padding:0 14px;border-radius:99px;font-size:16px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12)}
+.srch input::placeholder{color:var(--mute)}
+.gtabs[hidden]{display:none}
+.set-row .ok.wu-btn{background:#ff9f43;color:#2a1500;font-size:12px;line-height:1.1;white-space:normal;padding:0 4px}
+.set-row .ok.wu-btn.holding{background:var(--blue);color:#0c1a10}
 </style></head><body><main>
 <h1>Gym Log</h1>
 <p>Let’s crush today’s workout</p>
@@ -233,7 +239,7 @@ main{width:100%}
 <div class="row"><span style="flex:1;color:var(--mute)">Weight unit</span><select id="unit" aria-label="Unit"><option>kg</option><option>lb</option></select></div>
 <div id="sets"></div>
 <button id="addSet">Add set</button>
-<p class="cap" style="text-align:center">Hold <b>Log</b> on set 1 for a warm-up (not counted in progression or muscles). Swipe a set left to delete it.</p>
+<p class="cap" style="text-align:center">Hold <b>Log</b> on set 1 to make it a warm up (not counted in progression or muscles). Swipe a set left to delete it.</p>
 </div></section>
 <p id="msg" role="status">Loading your log…</p>
 <section id="t-muscles" hidden>
@@ -262,7 +268,7 @@ let sets=[],custom=[],store;
 const base=["Bench press","Incline dumbbell press","Chest fly","Overhead press","Lateral raise","Triceps pushdown","Lat pulldown","Barbell row","Seated cable row","Pull-up","Biceps curl","Squat","Leg press","Deadlift","Romanian deadlift","Lunge","Leg extension","Leg curl","Hip thrust","Calf raise"];
 let hidden=[];
 const names=()=>[...new Set([...Object.keys(EX),...custom.filter(c=>c.g).map(c=>c.name)])].filter(n=>!hidden.includes(n)).sort((a,b)=>a.localeCompare(b));
-const muscle={C:"Chest",S:"Shoulders",B:"Biceps",T:"Triceps",A:"Abs",U:"Upper back",L:"Lower back",G:"Glutes",Q:"Quads",H:"Hamstrings",V:"Calves"};
+const muscle={C:"Chest",S:"Shoulders",B:"Biceps",T:"Triceps",A:"Abs",U:"Upper back",L:"Lower back",G:"Glutes",Q:"Quads",H:"Hamstrings",V:"Calves",F:"Forearms"};
 // main muscles, supporting muscles
 const mus={"Bench press":["C","ST"],"Incline dumbbell press":["C","ST"],"Chest fly":["C","S"],"Overhead press":["S","T"],"Lateral raise":["S",""],"Triceps pushdown":["T",""],"Lat pulldown":["U","B"],"Barbell row":["U","BL"],"Seated cable row":["U","B"],"Pull-up":["U","B"],"Biceps curl":["B",""],"Squat":["QG","HL"],"Leg press":["Q","G"],"Deadlift":["LGH","UQ"],"Romanian deadlift":["HG","L"],"Lunge":["QG","H"],"Leg extension":["Q",""],"Leg curl":["H",""],"Hip thrust":["G","H"],"Calf raise":["V",""]};
 const musOf=n=>EX[n]?[EX[n].m,EX[n].s||""]:mus[n]||[custom.filter(c=>c.name===n&&c.m).map(c=>c.m).pop()||"",""];
@@ -270,8 +276,8 @@ const musOf=n=>EX[n]?[EX[n].m,EX[n].s||""]:mus[n]||[custom.filter(c=>c.name===n&
 const half="M0 24H6C6 30 6 33 8 35C13 38 19 38 23 41C29 44 31 51 31 59C33 66 35 74 36 82C39 90 41 100 41 110C45 113 48 119 47 124L44 121C45 126 45 130 43 131C41 133 37 131 36 127C34 122 35 115 37 111C34 103 30 94 28 86C25 78 22 71 21 62C18 68 16 74 15 84C15 90 18 96 20 106C22 120 19 138 15 153C17 160 18 170 15 184L12 204C14 209 17 212 15 214H6C5 210 6 207 7 204C6 190 3 174 5 163C5 159 5 156 5 153C3 140 2 125 0 112Z";
 const delt="M18 40C26 40 30 48 30 58C25 56 20 51 17 44Z";
 const arm="M30 82C34 82 37 90 40 108L37 108C33 101 30 92 30 82ZM28 85C31 91 34 99 35 108C31 102 28 93 28 85Z";
-const front=[["",arm+"M1 27L5 26L7 34L2 39ZM2 109L9 116L5 132ZM9 163C14 165 13 178 10 201C9 188 9 175 9 163Z"],["U","M8 36L16 40L7 40Z"],["S",delt],["C","M1 43C7 41 16 42 19 47C20 55 16 62 9 61C5 61 2 60 1 59Z"],["B","M23 58C28 57 31 66 32 78C28 81 24 74 22 64Z"],["A","M1 63C4 62 7 62 8 65V71C5 72 3 72 1 71ZM1 73H8V81C5 82 3 82 1 81ZM1 83H8L7 91C5 92 3 92 1 91ZM1 93H7C6 102 4 106 1 109ZM10 64C13 65 15 64 18 62C15 74 13 84 14 96L10 101Z"],["Q","M15 103C21 114 20 132 15 149C13 135 13 118 15 103ZM11 109C15 116 13 134 10 148C7 136 8 119 11 109ZM5 133C9 138 10 148 8 153C4 152 4 142 5 133Z"],["V","M15 161C18 168 17 178 13 191C13 180 13 168 15 161ZM6 166C9 172 8 182 7 188C5 182 4 173 6 166Z"]];
-const back=[["",arm],["S",delt],["U","M1 26L5 27C7 34 12 37 17 40C10 46 4 56 1 71ZM9 49L17 45C21 50 21 54 20 58C16 57 12 54 9 49ZM6 62C11 58 16 60 20 61C17 72 14 80 10 87C7 79 5 70 6 62Z"],["T","M22 58C28 55 32 65 32 78C28 77 24 71 22 63Z"],["L","M1 75C5 79 8 85 10 92L6 98L1 96Z"],["G","M1 100C8 93 19 97 19 108C18 118 9 122 1 115Z"],["H","M2 120C5 122 8 123 10 123C10 135 9 145 7 152C4 143 2 132 2 120ZM12 123C15 122 18 119 19 116C19 130 17 142 14 151C11 143 11 133 12 123Z"],["V","M6 158C10 157 11 168 10 179C8 182 6 181 5 174C4 168 5 162 6 158ZM11 159C15 160 17 169 15 178C13 182 11 180 11 172Z"]];
+const front=[["F",arm],["","M1 27L5 26L7 34L2 39ZM2 109L9 116L5 132ZM9 163C14 165 13 178 10 201C9 188 9 175 9 163Z"],["U","M8 36L16 40L7 40Z"],["S",delt],["C","M1 43C7 41 16 42 19 47C20 55 16 62 9 61C5 61 2 60 1 59Z"],["B","M23 58C28 57 31 66 32 78C28 81 24 74 22 64Z"],["A","M1 63C4 62 7 62 8 65V71C5 72 3 72 1 71ZM1 73H8V81C5 82 3 82 1 81ZM1 83H8L7 91C5 92 3 92 1 91ZM1 93H7C6 102 4 106 1 109ZM10 64C13 65 15 64 18 62C15 74 13 84 14 96L10 101Z"],["Q","M15 103C21 114 20 132 15 149C13 135 13 118 15 103ZM11 109C15 116 13 134 10 148C7 136 8 119 11 109ZM5 133C9 138 10 148 8 153C4 152 4 142 5 133Z"],["V","M15 161C18 168 17 178 13 191C13 180 13 168 15 161ZM6 166C9 172 8 182 7 188C5 182 4 173 6 166Z"]];
+const back=[["F",arm],["S",delt],["U","M1 26L5 27C7 34 12 37 17 40C10 46 4 56 1 71ZM9 49L17 45C21 50 21 54 20 58C16 57 12 54 9 49ZM6 62C11 58 16 60 20 61C17 72 14 80 10 87C7 79 5 70 6 62Z"],["T","M22 58C28 55 32 65 32 78C28 77 24 71 22 63Z"],["L","M1 75C5 79 8 85 10 92L6 98L1 96Z"],["G","M1 100C8 93 19 97 19 108C18 118 9 122 1 115Z"],["H","M2 120C5 122 8 123 10 123C10 135 9 145 7 152C4 143 2 132 2 120ZM12 123C15 122 18 119 19 116C19 130 17 142 14 151C11 143 11 133 12 123Z"],["V","M6 158C10 157 11 168 10 179C8 182 6 181 5 174C4 168 5 162 6 158ZM11 159C15 160 17 169 15 178C13 182 11 180 11 172Z"]];
 const both=h=>h+`<g transform="scale(-1,1)">${h}</g>`;
 let day=new Date().toDateString();
 const monday=t=>{const m=new Date(t);m.setHours(0,0,0,0);m.setDate(m.getDate()-(m.getDay()+6)%7);return m};
@@ -344,12 +350,12 @@ const alias={"Lay machine pulldown":"Lat machine pulldown"};
 const GROUPS=["Arms","Abs","Back","Chest","Legs","Shoulders","Kettlebell"];
 const EX={};
 const RAW={
-Arms:`Dumbbell bicep curl|B||Biceps curl
-Dumbbell hammer curl|B||Biceps curl
-Seated preacher curl|B||Biceps curl
-Single arm cable bicep curl|B||Single arm cable bicep curl
-Cable bicep curl|B||Single arm cable bicep curl
-Cable rope hammer curl|B||Single arm cable bicep curl
+Arms:`Dumbbell bicep curl|B|F|Biceps curl
+Dumbbell hammer curl|B|F|Biceps curl
+Seated preacher curl|B|F|Biceps curl
+Single arm cable bicep curl|B|F|Single arm cable bicep curl
+Cable bicep curl|B|F|Single arm cable bicep curl
+Cable rope hammer curl|B|F|Single arm cable bicep curl
 Cable overhead tricep extension|T||Triceps pushdown
 Cable single arm tricep push downs|T||Triceps pushdown
 Cable tricep push downs|T||Triceps pushdown`,
@@ -359,18 +365,18 @@ Cable lateral raise|S||Lateral raise
 Dumbbell lateral raise|S||Lateral raise
 Cable front raise|S||Front raise
 Dumbbell front raise|S||Front raise
-Dumbbell shrugs|U|S|Cable Shrugs
-Barbell shrugs|U|S|Cable Shrugs
-Cable shrugs|U|S|Cable Shrugs`,
-Back:`Machine row|U|B|Seated cable row
-Cable row|U|B|Seated cable row
-Barbell row|U|BL|Barbell row
-Lat cable pulldown|U|B|Lat pulldown
-Lat machine pulldown|U|B|Lat pulldown
+Dumbbell shrugs|U|SF|Cable Shrugs
+Barbell shrugs|U|SF|Cable Shrugs
+Cable shrugs|U|SF|Cable Shrugs`,
+Back:`Machine row|U|BF|Seated cable row
+Cable row|U|BF|Seated cable row
+Barbell row|U|BLF|Barbell row
+Lat cable pulldown|U|BF|Lat pulldown
+Lat machine pulldown|U|BF|Lat pulldown
 Cable rope face pull|U|S|Seated cable row
-T-bar row|U|BL|Barbell row
-Single arm dumbbell row|U|B|Barbell row
-Romanian deadlift|HL|G|Romanian deadlift
+T-bar row|U|BLF|Barbell row
+Single arm dumbbell row|U|BF|Barbell row
+Romanian deadlift|HL|GF|Romanian deadlift
 Hyperextensions|L|GH|Romanian deadlift
 Machine reverse fly|U|S|Lateral raise
 Cable reverse fly|U|S|Lateral raise`,
@@ -388,7 +394,7 @@ Cable chest fly|C|S|Chest fly
 Cable low to high chest fly|C|S|Chest fly
 Cable high to low chest fly|C|S|Chest fly`,
 Legs:`Squat|QG|HL|Squat
-Deadlift|LGH|UQ|Deadlift
+Deadlift|LGH|UQF|Deadlift
 Hip thrust|G|H|Hip thrust
 Calf raise|V||Calf raise
 Leg curl|H||Leg curl
@@ -406,13 +412,13 @@ Leg raises|A||Leg raises
 Knee to elbow crunch|A||Crunch`,
 Kettlebell:`Side bend|A||Side bend
 Goblet squats|QG|HL|Goblet squat
-Deadlifts|LGH|UQ|Deadlift
-Swings|GH|LS|Swing
-Bicep curls|B||Biceps curl
-Single arm row|U|B|Barbell row
-Bent over row|U|B|Barbell row
+Deadlifts|LGH|UQF|Deadlift
+Swings|GH|LSF|Swing
+Bicep curls|B|F|Biceps curl
+Single arm row|U|BF|Barbell row
+Bent over row|U|BF|Barbell row
 Thruster|QG|ST|Squat
-Cleans|GH|US|Deadlift
+Cleans|GH|USF|Deadlift
 Tricep extensions|T||Triceps pushdown
 Pullovers|U|C|Bench press
 Alternating halos|S||Overhead press
@@ -429,11 +435,17 @@ function row_(n){
  s.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="${x}" cy="${y}" r="2.3"/><path d="${b}"/><path class="eq" d="${e}"/></svg>`;
  s.append(n);return s;
 }
+let q="";
+const searchWrap=el("div","","srch"),searchEl=el("input");
+searchEl.type="search";searchEl.placeholder="Search exercises";searchEl.autocomplete="off";searchEl.setAttribute("aria-label","Search exercises");
+searchEl.oninput=()=>{q=searchEl.value.trim();fill()};
+searchWrap.append(searchEl);
 function centerTab(){
  const t=document.querySelector("#opts .gtabs"),c=t&&t.querySelector('[aria-pressed="true"]');
  if(c&&t.clientWidth)t.scrollLeft=c.offsetLeft-(t.clientWidth-c.offsetWidth)/2;
 }
 $("pick").addEventListener("toggle",centerTab);
+$("pick").addEventListener("toggle",()=>{if(!$("pick").open&&q){searchEl.value="";q="";fill()}});
 function prog(){
  const ex=$("ex").value,mine=sets.filter(s=>s.ex===ex&&!s.wu).sort((a,b)=>a.ts-b.ts);
  const days=new Map();
@@ -475,16 +487,17 @@ function fill(pick){
  if(pick||!curGroup)curGroup=groupOf($("ex").value)||curGroup||"Chest";
  const old=$("opts").querySelector(".gtabs"),sl=old?old.scrollLeft:0,tabs=el("div","","gtabs");
  for(const g of GROUPS){const t=el("button",g);t.setAttribute("aria-pressed",g===curGroup);t.onclick=()=>{curGroup=g;fill()};tabs.append(t)}
- const rows=all.filter(n=>groupOf(n)===curGroup).map(n=>{
+ tabs.hidden=!!q;
+ const rows=all.filter(n=>q?n.toLowerCase().includes(q.toLowerCase()):groupOf(n)===curGroup).map(n=>{
   const w=el("div","","opt"+(n===$("ex").value?" on":"")),b=el("button"),x=el("button","✕","rm");
-  b.append(row_(n));b.onclick=()=>{$("ex").value=n;$("pick").open=false;stats()};
+  b.append(row_(n));b.onclick=()=>{$("ex").value=n;curGroup=groupOf(n)||curGroup;searchEl.value="";q="";$("pick").open=false;fill();stats()};
   x.setAttribute("aria-label","Remove "+n);
   x.onclick=async()=>{if(x.textContent==="✕"){x.textContent="Remove?";x.classList.add("sure");setTimeout(()=>{x.textContent="✕";x.classList.remove("sure")},3000);return}
    try{await store.setHidden([...hidden,n]);stats();$("msg").textContent=`Removed ${n}. Add it again to bring it back.`}catch(e){$("msg").textContent="Couldn’t remove it. Try again."}};
   w.dataset.n=n;w.append(b,x);return w});
  const list=el("div","","optlist");list.append(...rows);
- if(!rows.length)list.append(el("p","Nothing in "+curGroup+" yet."));
- $("opts").replaceChildren(tabs,list);tabs.scrollLeft=sl;centerTab();
+ if(!rows.length)list.append(el("p",q?`Nothing matches “${q}”.`:"Nothing in "+curGroup+" yet."));
+ [...$("opts").children].forEach(c=>{if(c!==searchWrap)c.remove()});$("opts").append(tabs,list);if(!searchWrap.parentNode)$("opts").prepend(searchWrap);tabs.scrollLeft=sl;centerTab();
  $("cur").replaceChildren(row_($("ex").value));
 }
 const key="gymlog";
@@ -594,12 +607,12 @@ function drawSets(){
   const [wg,wi,wm,wp]=stepper("w",2.5,0,"Weight","decimal"),[rg,ri,rm_,rp]=stepper("r",1,1,"Reps","numeric");
   const top=el("div","","sh"),line=el("div","","sl");
   if(i>0&&!p.done)p.wu=false;
-  const wuEl=p.done?el("span",p.wu?"Warm-up":"","wu"+(p.wu?" on":" sp")):(i>0||!p.wu)?el("span","","wu sp"):(()=>{const b=el("button","Warm-up","wu"+(p.wu?" on":""));b.setAttribute("aria-pressed",!!p.wu);b.setAttribute("aria-label","Warm-up set "+(i+1));b.onclick=()=>{p.wu=!p.wu;drawSets()};return b})();
+  const wuEl=el("span","","wu sp");
   top.append(el("span","Set "+(i+1)+(p.done?" \u2713":""),"sn"),el("span","Weight","lbl"),el("span","Reps","lbl"),wuEl);line.append(wg,rg);
   if(p.done){for(const e of [wi,wm,wp,ri,rm_,rp])e.disabled=true;line.append(el("span","","gap"))}
   else{
-   const ok=el("button","Log","ok");let t,held=false;
-   ok.setAttribute("aria-label","Log set "+(i+1)+(i===0?". Hold to mark as a warm-up.":""));
+   const ok=el("button",p.wu?"Warm up":"Log","ok"+(p.wu?" wu-btn":""));let t,held=false;
+   ok.setAttribute("aria-label",(p.wu?"Log warm-up set ":"Log set ")+(i+1)+(i===0?". Hold to switch warm-up on or off.":""));
    const stop=()=>{clearTimeout(t);ok.classList.remove("holding")};
    ok.onpointerdown=()=>{held=false;if(i>0)return;ok.classList.add("holding");t=setTimeout(()=>{held=true;stop();p.wu=!p.wu;drawSets();$("msg").textContent=p.wu?"Marked as a warm-up.":"Warm-up removed."},600)};
    ok.onpointerup=ok.onpointerleave=ok.onpointercancel=stop;
