@@ -221,12 +221,29 @@ main{width:100%}
 .set-row .ok.wu-btn{background:#ff9f43;color:#2a1500;font-size:12px;line-height:1.1;white-space:normal;padding:0 4px}
 .set-row .ok.wu-btn.holding{background:var(--blue);color:#0c1a10}
 body::before{content:"";position:fixed;top:0;left:0;right:0;height:72px;background:linear-gradient(#06121a,rgba(6,18,26,0));pointer-events:none;z-index:5}
+#open{font-size:15px;line-height:1.1;padding-left:4px;padding-right:4px}
+#open{font-size:32px;line-height:1;font-weight:500;padding:0}
+.xg{margin-bottom:8px;border-radius:18px;overflow:hidden;background:linear-gradient(135deg,rgba(190,240,130,.1),rgba(255,255,255,.04) 55%);border:1px solid rgba(255,255,255,.09)}
+.xh{display:flex;align-items:center;gap:8px;width:100%;min-height:56px;padding:6px 12px;background:none;border:0;border-radius:0;text-align:left}
+.xh .ic{flex:1;min-width:0}
+.xh small{flex:none;color:var(--mute);font-size:12px}
+.xh .chev{flex:none;color:var(--blue);transition:transform .2s}
+.xh[aria-expanded="true"] .chev{transform:rotate(180deg)}
+.xb{padding:0 12px 6px;border-top:1px solid rgba(255,255,255,.08)}
+.xs{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+.xs:last-child{border-bottom:0}
+.xl{width:64px;flex:none;color:var(--mute);font-size:13px}
+.xs b{flex:1}
+.xs .del{flex:none;min-width:0;min-height:32px;padding:0 10px;font-size:13px;color:var(--red);background:none;border:0}
+.set-row.done{opacity:1}
+.set-row.done .grp{opacity:.55}
+.set-row .undo{width:52px;min-width:52px;flex:none;min-height:54px;padding:0;font-size:13px;color:var(--ink);background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.18);border-radius:14px}
 </style></head><body><main>
 <h1>Gym Log</h1>
 <p>Let’s crush today’s workout</p>
 <section id="t-log"><div class="card">
 <select id="ex" hidden></select>
-<div class="row" id="pickRow" style="align-items:flex-start"><details id="pick" style="flex:1;min-width:0"><summary id="cur">Exercise</summary><div id="opts"></div></details><button id="open" aria-expanded="false" onclick="addBox.hidden=!addBox.hidden;this.setAttribute('aria-expanded',!addBox.hidden)">Add</button></div>
+<div class="row" id="pickRow" style="align-items:flex-start"><details id="pick" style="flex:1;min-width:0"><summary id="cur">Exercise</summary><div id="opts"></div></details><button id="open" aria-label="Add new exercise" aria-expanded="false" onclick="addBox.hidden=!addBox.hidden;this.setAttribute('aria-expanded',!addBox.hidden)">+</button></div>
 <div id="addBox" hidden>
 <div class="row"><input id="new" placeholder="Add a new exercise" aria-label="New exercise name" maxlength="60" autocomplete="off"></div>
 <div class="row"><select id="wgrp" aria-label="Workout group for new exercise" style="width:100%"></select></div>
@@ -237,10 +254,9 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:72px;backgrou
 </div>
 <p id="stats">Pick an exercise.</p>
 <div id="nudge" hidden></div>
-<div class="row"><span style="flex:1;color:var(--mute)">Weight unit</span><select id="unit" aria-label="Unit"><option>kg</option><option>lb</option></select></div>
 <div id="sets"></div>
 <button id="addSet">Add set</button>
-<p class="cap" style="text-align:center">Hold <b>Log</b> on set 1 to make it a warm up (not counted in progression or muscles). Swipe a set left to delete it.</p>
+<p class="cap" style="text-align:center">Hold <b>Log</b> on set 1 to make it a warm up (not counted in progression or muscles). Swipe a set left to delete it, or tap Undo to un-log one.</p>
 </div></section>
 <p id="msg" role="status">Loading your log…</p>
 <section id="t-muscles" hidden>
@@ -268,6 +284,7 @@ const $=id=>document.getElementById(id);
 let sets=[],custom=[],store;
 const base=["Bench press","Incline dumbbell press","Chest fly","Overhead press","Lateral raise","Triceps pushdown","Lat pulldown","Barbell row","Seated cable row","Pull-up","Biceps curl","Squat","Leg press","Deadlift","Romanian deadlift","Lunge","Leg extension","Leg curl","Hip thrust","Calf raise"];
 let hidden=[];
+const openGroups=new Set();
 const names=()=>[...new Set([...Object.keys(EX),...custom.filter(c=>c.g).map(c=>c.name)])].filter(n=>!hidden.includes(n)).sort((a,b)=>a.localeCompare(b));
 const muscle={C:"Chest",S:"Shoulders",B:"Biceps",T:"Triceps",A:"Abs",U:"Upper back",L:"Lower back",G:"Glutes",Q:"Quads",H:"Hamstrings",V:"Calves",F:"Forearms"};
 // main muscles, supporting muscles
@@ -536,7 +553,7 @@ function stats(){
  for(const w of $("opts").querySelectorAll(".opt"))w.classList.toggle("on",w.dataset.n===$("ex").value);
  const n=$("ex").value.trim().toLowerCase();
  const m=sets.filter(s=>s.ex.toLowerCase()===n);
- if(n!==filled){filled=n;plan=buildPlan(m);unit=m[0]?m[0].unit:"kg";drawSets()}
+ if(n!==filled){filled=n;plan=buildPlan(m);unit="kg";drawSets()}
  nudge();
  if(!m.length){$("stats").textContent=n?"First time logging this one.":"Pick an exercise.";return}
  const best=m.reduce((a,b)=>kg(b)>kg(a)?b:a),l=m[0];
@@ -546,15 +563,30 @@ function render(){
  for(const s of sets)if(alias[s.ex])s.ex=alias[s.ex];
  sets.sort((a,b)=>b.ts-a.ts);
  fill();body();
- const h=$("history");h.replaceChildren();let head="";
+ const h=$("history");h.replaceChildren();
  if(!sets.length)h.append(el("p","No sets yet."));
- for(const s of sets){
-  const d=new Date(s.ts).toLocaleDateString(undefined,{weekday:"short",day:"numeric",month:"short",year:"numeric"});
-  if(d!==head){head=d;h.append(el("h2",d))}
-  const row=el("div","","set"),b=el("button","Delete");
-  b.onclick=async()=>{if(b.textContent==="Delete"){b.textContent="Tap to confirm";setTimeout(()=>b.textContent="Delete",3000);return}
-   try{await store.remove(s.id)}catch(e){$("msg").textContent="Couldn’t delete. Try again."}};
-  row.append(row_(`${s.ex}`),el("span",`${s.w} ${s.unit} × ${s.reps}${s.wu?" · warm-up":""}`),b);h.append(row);
+ const days=new Map();
+ for(const s of sets){const k=new Date(s.ts).toDateString();if(!days.has(k))days.set(k,[]);days.get(k).push(s)}
+ for(const [k,list] of days){
+  const asc=[...list].reverse(),groups=new Map();
+  for(const s of asc){if(!groups.has(s.ex))groups.set(s.ex,[]);groups.get(s.ex).push(s)}
+  h.append(el("h2",new Date(asc[0].ts).toLocaleDateString(undefined,{weekday:"short",day:"numeric",month:"short",year:"numeric"})));
+  for(const [ex,arr] of groups){
+   const id=k+"|"+ex,work=arr.filter(x=>!x.wu),top=work.length?Math.max(...work.map(x=>x.w)):0,u0=arr[0].unit;
+   const g=el("div","","xg"),head=el("button","","xh"),panel=el("div","","xb"),isOpen=openGroups.has(id);
+   head.append(row_(ex),el("small",work.length?`${work.length} set${work.length>1?"s":""} · ${top} ${u0}`:"Warm-up only"),el("span","▾","chev"));
+   head.setAttribute("aria-expanded",isOpen);panel.hidden=!isOpen;
+   head.onclick=()=>{const o=panel.hidden;panel.hidden=!o;head.setAttribute("aria-expanded",o);if(o)openGroups.add(id);else openGroups.delete(id)};
+   let n=0;
+   for(const s of arr){
+    const r=el("div","","xs"),b=el("button","Delete","del");
+    b.onclick=async()=>{if(b.textContent==="Delete"){b.textContent="Tap to confirm";setTimeout(()=>b.textContent="Delete",3000);return}
+     try{await store.remove(s.id)}catch(e){$("msg").textContent="Couldn’t delete. Try again."}};
+    r.append(el("span",s.wu?"Warm-up":"Set "+(++n),"xl"),el("b",`${s.w} ${s.unit} × ${s.reps}`),b);
+    panel.append(r);
+   }
+   g.append(head,panel);h.append(g);
+  }
  }
  stats();
 }
@@ -587,7 +619,7 @@ function ready(t){$("msg").textContent=t;$("add").disabled=false;if(sets[0])fill
 function buildPlan(m){
  const day=s=>new Date(s.ts).toDateString(),today=new Date().toDateString(),asc=[...m].reverse();
  const mine=asc.filter(s=>day(s)===today);
- if(mine.length){const p=mine.map(s=>({w:s.w,r:s.reps,done:true,wu:!!s.wu})),l=[...mine].reverse().find(s=>!s.wu)||mine[mine.length-1];p.push({w:l.w,r:l.reps,done:false});return p}
+ if(mine.length){const p=mine.map(s=>({w:s.w,r:s.reps,done:true,wu:!!s.wu,id:s.id})),l=[...mine].reverse().find(s=>!s.wu)||mine[mine.length-1];p.push({w:l.w,r:l.reps,done:false});return p}
  const prev=m.find(s=>day(s)!==today);
  if(!prev)return[0,1,2].map(()=>({w:0,r:12,done:false}));
  const p=asc.filter(s=>day(s)===day(prev)).map(s=>({w:s.w,r:s.reps,done:false,wu:!!s.wu}));
@@ -596,7 +628,7 @@ function buildPlan(m){
 }
 let plan=[],unit="kg";
 function drawSets(){
- const box=$("sets");box.replaceChildren();$("unit").value=unit;
+ const box=$("sets");box.replaceChildren();
    plan.forEach((p,i)=>{
   const row=el("div","","set-row"+(p.done?" done":"")),wrap=el("div","","swipe"),bk=el("div","Delete","bk");
   const stepper=(key,step,min,label,mode)=>{
@@ -614,7 +646,10 @@ function drawSets(){
   if(i>0&&!p.done)p.wu=false;
   const wuEl=el("span","","wu sp");
   top.append(el("span","Set "+(i+1)+(p.done?" \u2713":""),"sn"),el("span","Weight","lbl"),el("span","Reps","lbl"),wuEl);line.append(wg,rg);
-  if(p.done){for(const e of [wi,wm,wp,ri,rm_,rp])e.disabled=true;line.append(el("span","","gap"))}
+  if(p.done){for(const e of [wi,wm,wp,ri,rm_,rp])e.disabled=true;
+   const un=el("button","Undo","undo");un.setAttribute("aria-label","Un-log set "+(i+1));
+   un.onclick=async()=>{un.disabled=true;try{if(p.id)await store.remove(p.id);p.done=false;delete p.id;$("msg").textContent=`Set ${i+1} un-logged.`}catch(e){$("msg").textContent="Couldn\u2019t un-log that set. Try again.";un.disabled=false;return}drawSets()};
+   line.append(un)}
   else{
    const ok=el("button",p.wu?"Warm up":"Log","ok"+(p.wu?" wu-btn":""));let t,held=false;
    ok.setAttribute("aria-label",(p.wu?"Log warm-up set ":"Log set ")+(i+1)+(i===0?". Hold to switch warm-up on or off.":""));
@@ -627,7 +662,7 @@ function drawSets(){
     const ex=$("ex").value.trim(),wt=parseFloat(wi.value),rp2=parseInt(ri.value);
     if(!ex||!(wt>=0)||!(rp2>=1)){$("msg").textContent="Enter a weight and at least 1 rep.";return}
     ok.disabled=true;
-    try{const entry={id:"s"+Date.now()+"_"+i,ts:Date.now(),ex,w:wt,reps:rp2,unit};if(p.wu)entry.wu=true;await store.add(entry);p.w=wt;p.r=rp2;p.done=true;$("msg").textContent=`Logged set ${i+1}.`}
+    try{const entry={id:"s"+Date.now()+"_"+i,ts:Date.now(),ex,w:wt,reps:rp2,unit};if(p.wu)entry.wu=true;await store.add(entry);p.w=wt;p.r=rp2;p.id=entry.id;p.done=true;$("msg").textContent=`Logged set ${i+1}.`}
     catch(e){$("msg").textContent="Couldn\u2019t save that set. Try again."}
     drawSets();
    };
@@ -653,7 +688,6 @@ function drawSets(){
  });
 }
 $("addSet").onclick=()=>{const l=plan[plan.length-1];plan.push({w:l?l.w:0,r:l?l.r:12,done:false});drawSets()};
-$("unit").onchange=()=>{unit=$("unit").value};
 $("ex").onchange=stats;
 
 $("grp").append(...[["","Main muscle for new exercise"],...Object.entries(muscle)].map(([v,t])=>{const o=el("option",t);o.value=v;return o}));
