@@ -220,6 +220,7 @@ main{width:100%}
 .gtabs[hidden]{display:none}
 .set-row .ok.wu-btn{background:#ff9f43;color:#2a1500;font-size:12px;line-height:1.1;white-space:normal;padding:0 4px}
 .set-row .ok.wu-btn.holding{background:var(--blue);color:#0c1a10}
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:72px;background:linear-gradient(#06121a,rgba(6,18,26,0));pointer-events:none;z-index:5}
 </style></head><body><main>
 <h1>Gym Log</h1>
 <p>Let’s crush today’s workout</p>
@@ -313,6 +314,7 @@ function body(){
 }
 // head x, head y, body, equipment
 const figs={
+"Wrist curl":[8,5,"M8 8V15H14V21M8 10L12 13L17 13","M17 11V16M15 13.5H19"],
 "Front raise":[12,4,"M12 7V15L9 22M12 15L15 22M12 9L19 10","M19 8V12"],
 "Plank":[4,13,"M6 14L19 17M7 15V20M19 17V20","M3 20H22"],
 "Crunch":[7,12,"M9 14L14 18L18 12L21 18M9 14L7 11","M3 20H22"],
@@ -358,7 +360,10 @@ Cable bicep curl|B|F|Single arm cable bicep curl
 Cable rope hammer curl|B|F|Single arm cable bicep curl
 Cable overhead tricep extension|T||Triceps pushdown
 Cable single arm tricep push downs|T||Triceps pushdown
-Cable tricep push downs|T||Triceps pushdown`,
+Cable tricep push downs|T||Triceps pushdown
+Reverse dumbbell curl|F|B|Biceps curl
+Reverse cable curl|F|B|Single arm cable bicep curl
+Wrist curl|F||Wrist curl`,
 Shoulders:`Machine Shoulder press|S|T|Overhead press
 Dumbbell shoulder press|S|T|Overhead press
 Cable lateral raise|S||Lateral raise
