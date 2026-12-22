@@ -220,7 +220,7 @@ main{width:100%}
 .gtabs[hidden]{display:none}
 .set-row .ok.wu-btn{background:#ff9f43;color:#2a1500;font-size:12px;line-height:1.1;white-space:normal;padding:0 4px}
 .set-row .ok.wu-btn.holding{background:var(--blue);color:#0c1a10}
-body::before{content:"";position:fixed;top:0;left:0;right:0;height:72px;background:linear-gradient(#06121a,rgba(6,18,26,0));pointer-events:none;z-index:5}
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:40px;background:linear-gradient(#06121a,rgba(6,18,26,0));pointer-events:none;z-index:5}
 #open{font-size:15px;line-height:1.1;padding-left:4px;padding-right:4px}
 #open{font-size:32px;line-height:1;font-weight:500;padding:0}
 .xg{margin-bottom:8px;border-radius:18px;overflow:hidden;background:linear-gradient(135deg,rgba(190,240,130,.1),rgba(255,255,255,.04) 55%);border:1px solid rgba(255,255,255,.09)}
@@ -238,9 +238,30 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:72px;backgrou
 .set-row.done{opacity:1}
 .set-row.done .grp{opacity:.55}
 .set-row .undo{width:52px;min-width:52px;flex:none;min-height:54px;padding:0;font-size:13px;color:var(--ink);background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.18);border-radius:14px}
+.set-row .undo{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;font-weight:600;color:var(--red);background:rgba(229,83,75,.16);border:1px solid rgba(255,138,128,.55)}
+.set-row .undo svg{width:20px;height:20px;stroke-width:2.2}
+#avatar{position:fixed;z-index:6;top:calc(env(safe-area-inset-top,0px) + 28px);right:16px;width:40px;height:40px;min-width:0;min-height:0;padding:0;border-radius:50%;border:1px solid rgba(200,245,138,.5);background:rgba(255,255,255,.08) center/cover no-repeat;display:flex;align-items:center;justify-content:center;color:var(--blue)}
+#avatar svg{width:24px;height:24px;stroke-width:1.8}
+#avatar.has svg{display:none}
+#profile{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(3,10,14,.7);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#profile[hidden]{display:none}
+.pcard{width:100%;max-width:360px;padding:22px;border-radius:28px;display:flex;flex-direction:column;gap:12px;background:linear-gradient(135deg,#243629,#12222a 45%,#0e1c23);border:1px solid rgba(255,255,255,.12);box-shadow:0 18px 40px rgba(0,0,0,.55)}
+#pfPhoto{width:104px;height:104px;min-height:0;margin:0 auto;padding:0;border-radius:50%;background:rgba(255,255,255,.08) center/cover no-repeat;border:1px dashed rgba(200,245,138,.6);color:var(--blue);font-size:13px}
+#pfPhoto.has{border-style:solid}
+#pfPhoto.has span{display:none}
+.pcard .link{min-height:32px;background:none;border:0;color:var(--mute);font-size:13px}
+#pfName{text-align:center;font-size:16px}
+.pcard .row button{flex:1}
+.pcard .primary{background:var(--blue);color:#0c1a10;border:0;font-weight:700}
+#crop{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(3,10,14,.8);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#crop[hidden]{display:none}
+.cropwrap{position:relative;width:280px;height:280px;max-width:100%;margin:0 auto;border-radius:16px;overflow:hidden;background:#000}
+.cropwrap canvas{display:block;width:280px;height:280px;touch-action:none}
+.cropwrap::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid var(--blue);box-shadow:0 0 0 400px rgba(3,10,14,.6);pointer-events:none}
+#cropZoom{padding:0;min-height:32px;border:0;background:none;accent-color:var(--blue)}
+main{padding-top:34px}
 </style></head><body><main>
 <h1>Gym Log</h1>
-<p>Let’s crush today’s workout</p>
 <section id="t-log"><div class="card">
 <select id="ex" hidden></select>
 <div class="row" id="pickRow" style="align-items:flex-start"><details id="pick" style="flex:1;min-width:0"><summary id="cur">Exercise</summary><div id="opts"></div></details><button id="open" aria-label="Add new exercise" aria-expanded="false" onclick="addBox.hidden=!addBox.hidden;this.setAttribute('aria-expanded',!addBox.hidden)">+</button></div>
@@ -278,6 +299,24 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:72px;backgrou
 <input id="file" type="file" accept=".json,application/json" hidden>
 <div id="history"></div></section>
 </main>
+<button id="avatar" aria-label="Profile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg></button>
+<div id="profile" hidden role="dialog" aria-modal="true" aria-label="Profile">
+ <div class="pcard">
+  <button id="pfPhoto" aria-label="Choose profile photo"><span>Add photo</span></button>
+  <input id="pfFile" type="file" accept="image/*" hidden>
+  <button id="pfRemove" class="link">Remove photo</button>
+  <input id="pfName" placeholder="Your name" maxlength="30" aria-label="Your name" autocomplete="name">
+  <div class="row"><button id="pfClose">Cancel</button><button id="pfSave" class="primary">Save</button></div>
+ </div>
+</div>
+<div id="crop" hidden role="dialog" aria-modal="true" aria-label="Crop photo">
+ <div class="pcard">
+  <p class="cap" style="text-align:center;margin:0">Drag to move. Pinch or use the slider to zoom.</p>
+  <div class="cropwrap"><canvas id="cropCanvas" width="280" height="280"></canvas></div>
+  <input id="cropZoom" type="range" min="100" max="400" value="100" aria-label="Zoom">
+  <div class="row"><button id="cropCancel">Cancel</button><button id="cropUse" class="primary">Use photo</button></div>
+ </div>
+</div>
 <nav><button data-t="log" aria-current="page">Log</button><button data-t="muscles">Muscles</button><button data-t="progress">Progression</button><button data-t="history">History</button></nav>
 <script>
 const $=id=>document.getElementById(id);
@@ -401,7 +440,8 @@ Single arm dumbbell row|U|BF|Barbell row
 Romanian deadlift|HL|GF|Romanian deadlift
 Hyperextensions|L|GH|Romanian deadlift
 Machine reverse fly|U|S|Lateral raise
-Cable reverse fly|U|S|Lateral raise`,
+Cable reverse fly|U|S|Lateral raise
+Plate loaded row|U|BF|Seated cable row`,
 Chest:`Dumbbell bench press|C|ST|Bench press
 Dumbbell incline bench press|C|ST|Incline dumbbell press
 Dumbbell decline bench press|C|T|Bench press
@@ -647,7 +687,7 @@ function drawSets(){
   const wuEl=el("span","","wu sp");
   top.append(el("span","Set "+(i+1)+(p.done?" \u2713":""),"sn"),el("span","Weight","lbl"),el("span","Reps","lbl"),wuEl);line.append(wg,rg);
   if(p.done){for(const e of [wi,wm,wp,ri,rm_,rp])e.disabled=true;
-   const un=el("button","Undo","undo");un.setAttribute("aria-label","Un-log set "+(i+1));
+   const un=el("button","","undo");un.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg><span>Undo</span>';un.setAttribute("aria-label","Un-log set "+(i+1));
    un.onclick=async()=>{un.disabled=true;try{if(p.id)await store.remove(p.id);p.done=false;delete p.id;$("msg").textContent=`Set ${i+1} un-logged.`}catch(e){$("msg").textContent="Couldn\u2019t un-log that set. Try again.";un.disabled=false;return}drawSets()};
    line.append(un)}
   else{
@@ -711,6 +751,63 @@ function drawIcons(){
   b.onclick=()=>{pickedIcon=n;drawIcons()};return b}));
 }
 drawIcons();
+const okPhoto=p=>typeof p==="string"&&/^data:image\/(jpeg|png);base64,[A-Za-z0-9+\/=]+$/.test(p);
+let prof={name:"",photo:""},draft="";
+try{const d=JSON.parse(localStorage.getItem("gymlogprofile"));if(d){prof.name=String(d.name||"").slice(0,30);prof.photo=okPhoto(d.photo)?d.photo:""}}catch(e){}
+function paintProfile(){
+ const a=$("avatar");
+ a.style.backgroundImage=prof.photo?`url("${prof.photo}")`:"";
+ a.classList.toggle("has",!!prof.photo);
+ a.setAttribute("aria-label",prof.name?"Profile: "+prof.name:"Profile");
+}
+function paintDraft(){const b=$("pfPhoto");b.style.backgroundImage=draft?`url("${draft}")`:"";b.classList.toggle("has",!!draft)}
+$("avatar").onclick=()=>{draft=prof.photo;$("pfName").value=prof.name;paintDraft();$("profile").hidden=false};
+$("pfClose").onclick=()=>{$("profile").hidden=true};
+$("pfPhoto").onclick=()=>$("pfFile").click();
+$("pfRemove").onclick=()=>{draft="";paintDraft()};
+let cr=null;
+function cropDraw(c=$("cropCanvas"),S=280){
+ const g=c.getContext("2d"),f=S/280,sc=cr.base*cr.z*f,w=cr.im.naturalWidth*sc,h=cr.im.naturalHeight*sc;
+ const mx=Math.max(0,(w-S)/2/f),my=Math.max(0,(h-S)/2/f);
+ cr.ox=Math.max(-mx,Math.min(mx,cr.ox));cr.oy=Math.max(-my,Math.min(my,cr.oy));
+ g.clearRect(0,0,S,S);g.drawImage(cr.im,(S-w)/2+cr.ox*f,(S-h)/2+cr.oy*f,w,h);
+}
+const cpts=new Map();let clast=0;
+const cdist=()=>{if(cpts.size<2)return 0;const [a,b]=[...cpts.values()];return Math.hypot(a[0]-b[0],a[1]-b[1])};
+const cv=$("cropCanvas");
+cv.onpointerdown=e=>{try{cv.setPointerCapture(e.pointerId)}catch(_){}cpts.set(e.pointerId,[e.clientX,e.clientY]);clast=cdist()};
+cv.onpointermove=e=>{
+ if(!cr||!cpts.has(e.pointerId))return;
+ const p=cpts.get(e.pointerId);
+ if(cpts.size===1){cr.ox+=e.clientX-p[0];cr.oy+=e.clientY-p[1]}
+ cpts.set(e.pointerId,[e.clientX,e.clientY]);
+ if(cpts.size===2){const d=cdist();if(clast)cr.z=Math.max(1,Math.min(4,cr.z*d/clast));clast=d;$("cropZoom").value=Math.round(cr.z*100)}
+ cropDraw();
+};
+cv.onpointerup=cv.onpointercancel=e=>{cpts.delete(e.pointerId);clast=cdist()};
+$("cropZoom").oninput=()=>{if(cr){cr.z=$("cropZoom").value/100;cropDraw()}};
+$("cropCancel").onclick=()=>{cr=null;$("crop").hidden=true};
+$("cropUse").onclick=()=>{
+ if(!cr)return;
+ const c=document.createElement("canvas");c.width=c.height=256;cropDraw(c,256);
+ draft=c.toDataURL("image/jpeg",.85);paintDraft();cr=null;$("crop").hidden=true;
+};
+$("pfFile").onchange=async()=>{
+ const f=$("pfFile").files[0];if(!f)return;
+ const url=URL.createObjectURL(f),im=new Image();
+ try{
+  await new Promise((ok,no)=>{im.onload=ok;im.onerror=no;im.src=url});
+  cr={im,base:Math.max(280/im.naturalWidth,280/im.naturalHeight),z:1,ox:0,oy:0};
+  $("cropZoom").value=100;cropDraw();$("crop").hidden=false;
+ }catch(e){$("msg").textContent="Couldn’t use that photo. Try another."}
+ URL.revokeObjectURL(url);$("pfFile").value="";
+};
+$("pfSave").onclick=()=>{
+ prof={name:$("pfName").value.trim().slice(0,30),photo:draft};
+ try{localStorage.setItem("gymlogprofile",JSON.stringify(prof))}catch(e){$("msg").textContent="Couldn’t save your photo on this device."}
+ paintProfile();$("profile").hidden=true;
+};
+paintProfile();
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
  document.querySelectorAll("nav button").forEach(o=>{o.toggleAttribute("aria-current",false);$("t-"+o.dataset.t).hidden=o!==b});
  b.setAttribute("aria-current","page");$("msg").textContent="";
@@ -720,7 +817,7 @@ document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
 });
 const read=k=>{try{return JSON.parse(localStorage.getItem(key+k))||[]}catch(e){return[]}};
 $("exp").onclick=async()=>{
- const f=new File([JSON.stringify({sets,custom,hidden})],"gym-backup.json",{type:"application/json"});
+ const f=new File([JSON.stringify({sets,custom,hidden,profile:prof})],"gym-backup.json",{type:"application/json"});
  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]})}catch(e){}return}
  const a=el("a");a.href=URL.createObjectURL(f);a.download=f.name;a.click();
 };
@@ -734,6 +831,7 @@ $("file").onchange=async()=>{
   localStorage.setItem(key,JSON.stringify([...byId.values()]));
   localStorage.setItem(key+"ex",JSON.stringify([...ex.values()]));
   localStorage.setItem(key+"hidden",JSON.stringify([...new Set([...read("hidden"),...d.hidden])]));
+  if(d.profile&&typeof d.profile==="object"){localStorage.setItem("gymlogprofile",JSON.stringify({name:String(d.profile.name||"").slice(0,30),photo:okPhoto(d.profile.photo)?d.profile.photo:""}))}
   location.reload();
  }catch(e){$("msg").textContent="That file isn\u2019t a Gym Log backup."}
 };
