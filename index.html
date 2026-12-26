@@ -241,6 +241,24 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:40px;backgrou
 .set-row .undo{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;font-weight:600;color:var(--red);background:rgba(229,83,75,.16);border:1px solid rgba(255,138,128,.55)}
 .set-row .undo svg{width:20px;height:20px;stroke-width:2.2}
 main{padding-top:34px}
+#edit{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(3,10,14,.7);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#edit[hidden]{display:none}
+.pcard{width:100%;max-width:360px;max-height:90vh;overflow-y:auto;padding:20px;border-radius:28px;display:flex;flex-direction:column;gap:10px;background:linear-gradient(135deg,#243629,#12222a 45%,#0e1c23);border:1px solid rgba(255,255,255,.12);box-shadow:0 18px 40px rgba(0,0,0,.55)}
+.pcard>b{font-size:18px}
+.pcard .row button{flex:1}
+.pcard .primary{background:var(--blue);color:#0c1a10;border:0;font-weight:700}
+#opts .opt .ed{flex:none;width:40px;min-width:40px;min-height:44px;padding:0;background:none;border:0;color:var(--mute);opacity:.8}
+.optwrap{position:relative;overflow:hidden;border-radius:16px}
+.optwrap+.optwrap{margin-top:2px}
+.optwrap .opt{touch-action:pan-y;transition:transform .16s ease}
+.optwrap .opt.swiping{transition:none}
+.ob{position:absolute;top:0;bottom:0;width:0;border-radius:16px;overflow:hidden;visibility:hidden;display:flex;align-items:center;font-weight:600;white-space:nowrap}
+.ob.on{visibility:visible}
+.ob span{margin:0 16px}
+.obl{left:0;background:#ff9f43;color:#2a1500}
+.obr{right:0;justify-content:flex-end;background:#e5534b;color:#fff}
+.obr.armed{background:#c4302b}
+.swhint{flex:none;margin:6px 0 2px;text-align:center;font-size:11px;color:var(--mute)}
 </style></head><body><main>
 <section id="t-log"><div class="card">
 <select id="ex" hidden></select>
@@ -279,6 +297,17 @@ main{padding-top:34px}
 <input id="file" type="file" accept=".json,application/json" hidden>
 <div id="history"></div></section>
 </main>
+<div id="edit" hidden role="dialog" aria-modal="true" aria-label="Edit exercise">
+ <div class="pcard">
+  <b>Edit exercise</b>
+  <input id="edName" maxlength="60" aria-label="Exercise name" autocomplete="off">
+  <select id="edGroup" aria-label="Workout group"></select>
+  <select id="edMuscle" aria-label="Main muscle"></select>
+  <p class="cap" style="margin:2px 0 0">Stick figure</p>
+  <div class="iconpick" id="edIcons"></div>
+  <div class="row"><button id="edCancel">Cancel</button><button id="edSave" class="primary">Save</button></div>
+ </div>
+</div>
 <nav><button data-t="log" aria-current="page">Log</button><button data-t="muscles">Muscles</button><button data-t="progress">Progression</button><button data-t="history">History</button></nav>
 <script>
 const $=id=>document.getElementById(id);
@@ -290,7 +319,7 @@ const names=()=>[...new Set([...Object.keys(EX),...custom.filter(c=>c.g).map(c=>
 const muscle={C:"Chest",S:"Shoulders",B:"Biceps",T:"Triceps",A:"Abs",U:"Upper back",L:"Lower back",G:"Glutes",Q:"Quads",H:"Hamstrings",V:"Calves",F:"Forearms"};
 // main muscles, supporting muscles
 const mus={"Bench press":["C","ST"],"Incline dumbbell press":["C","ST"],"Chest fly":["C","S"],"Overhead press":["S","T"],"Lateral raise":["S",""],"Triceps pushdown":["T",""],"Lat pulldown":["U","B"],"Barbell row":["U","BL"],"Seated cable row":["U","B"],"Pull-up":["U","B"],"Biceps curl":["B",""],"Squat":["QG","HL"],"Leg press":["Q","G"],"Deadlift":["LGH","UQ"],"Romanian deadlift":["HG","L"],"Lunge":["QG","H"],"Leg extension":["Q",""],"Leg curl":["H",""],"Hip thrust":["G","H"],"Calf raise":["V",""]};
-const musOf=n=>EX[n]?[EX[n].m,EX[n].s||""]:mus[n]||[custom.filter(c=>c.name===n&&c.m).map(c=>c.m).pop()||"",""];
+const musOf=n=>{const o=ovr(n);return o&&o.m?[o.m,o.s||""]:EX[n]?[EX[n].m,EX[n].s||""]:mus[n]||[custom.filter(c=>c.name===n&&c.m).map(c=>c.m).pop()||"",""]};
 // right half of the body; mirrored for the left
 const half="M0 24H6C6 30 6 33 8 35C13 38 19 38 23 41C29 44 31 51 31 59C33 66 35 74 36 82C39 90 41 100 41 110C45 113 48 119 47 124L44 121C45 126 45 130 43 131C41 133 37 131 36 127C34 122 35 115 37 111C34 103 30 94 28 86C25 78 22 71 21 62C18 68 16 74 15 84C15 90 18 96 20 106C22 120 19 138 15 153C17 160 18 170 15 184L12 204C14 209 17 212 15 214H6C5 210 6 207 7 204C6 190 3 174 5 163C5 159 5 156 5 153C3 140 2 125 0 112Z";
 const delt="M18 40C26 40 30 48 30 58C25 56 20 51 17 44Z";
@@ -450,9 +479,10 @@ Shoulder press|S|T|Overhead press
 Lateral raise|S||Lateral raise
 Front raise|S||Front raise`};
 for(const g of GROUPS)for(const r of RAW[g].split("\n")){const [n,m,s,f]=r.split("|");EX[n]={g,m,s,f}}
-const groupOf=n=>EX[n]?EX[n].g:(custom.filter(c=>c.name===n&&c.g).map(c=>c.g).pop()||"");
+const ovr=n=>custom.filter(c=>c.name===n&&c.g).pop();
+const groupOf=n=>{const o=ovr(n);return o?o.g:EX[n]?EX[n].g:""};
 let curGroup="";
-const iconOf=n=>EX[n]?EX[n].f:figs[n]?n:(custom.filter(c=>c.name===n&&c.ic).map(c=>c.ic).pop()||n);
+const iconOf=n=>{const o=ovr(n);return o&&o.ic?o.ic:EX[n]?EX[n].f:figs[n]?n:(custom.filter(c=>c.name===n&&c.ic).map(c=>c.ic).pop()||n)};
 function row_(n){
  const [x,y,b,e]=figs[iconOf(n)]||[12,4,"M12 7V15L8 22M12 15L16 22M6 12L12 9L18 12",""];
  const s=el("span","","ic");
@@ -513,15 +543,34 @@ function fill(pick){
  for(const g of GROUPS){const t=el("button",g);t.setAttribute("aria-pressed",g===curGroup);t.onclick=()=>{curGroup=g;fill()};tabs.append(t)}
  tabs.hidden=!!q;
  const rows=all.filter(n=>q?n.toLowerCase().includes(q.toLowerCase()):groupOf(n)===curGroup).map(n=>{
-  const w=el("div","","opt"+(n===$("ex").value?" on":"")),b=el("button"),x=el("button","✕","rm");
+  const w=el("div","","opt"+(n===$("ex").value?" on":"")),wrap=el("div","","optwrap"),bl=el("div","","ob obl"),br=el("div","","ob obr"),b=el("button");
+  bl.append(el("span","Edit"));br.append(el("span","Remove"));
   b.append(row_(n));b.onclick=()=>{$("ex").value=n;curGroup=groupOf(n)||curGroup;searchEl.value="";q="";$("pick").open=false;fill();stats()};
-  x.setAttribute("aria-label","Remove "+n);
-  x.onclick=async()=>{if(x.textContent==="✕"){x.textContent="Remove?";x.classList.add("sure");setTimeout(()=>{x.textContent="✕";x.classList.remove("sure")},3000);return}
-   try{await store.setHidden([...hidden,n]);stats();$("msg").textContent=`Removed ${n}. Add it again to bring it back.`}catch(e){$("msg").textContent="Couldn’t remove it. Try again."}};
-  w.dataset.n=n;w.append(b,x);return w});
+  let sx=null,sy=0,dx=0,drag=false,pid=0;
+  const reset=()=>{sx=null;drag=false;dx=0;w.classList.remove("swiping");w.style.transform="";for(const p of [bl,br]){p.style.width="0";p.classList.remove("on","armed")}};
+  w.addEventListener("pointerdown",e=>{sx=e.clientX;sy=e.clientY;dx=0;drag=false;pid=e.pointerId});
+  w.addEventListener("pointermove",e=>{
+   if(sx===null||e.pointerId!==pid)return;
+   const x=e.clientX-sx,y=e.clientY-sy;
+   if(!drag&&Math.abs(x)>12&&Math.abs(x)>Math.abs(y)*1.5){drag=true;w.classList.add("swiping");try{w.setPointerCapture(pid)}catch(_){}}
+   if(drag){dx=x;w.style.transform=`translateX(${dx}px)`;
+    bl.style.width=Math.max(0,dx)+"px";br.style.width=Math.max(0,-dx)+"px";
+    bl.classList.toggle("on",dx>0);br.classList.toggle("on",dx<0);
+    bl.classList.toggle("armed",dx>90);br.classList.toggle("armed",dx<-90)}
+  });
+  w.addEventListener("pointerup",()=>{
+   if(!drag){sx=null;return}
+   const d=dx;sx=null;
+   if(d>90){reset();openEdit(n)}
+   else if(d<-90){w.classList.remove("swiping");w.style.transform="translateX(-110%)";br.style.width="110%";
+    setTimeout(async()=>{try{await store.setHidden([...hidden,n]);stats();$("msg").textContent=`Removed ${n}. Add it again to bring it back.`}catch(e){reset();$("msg").textContent="Couldn’t remove it. Try again."}},160)}
+   else reset();
+  });
+  w.addEventListener("pointercancel",reset);
+  w.dataset.n=n;w.append(b);wrap.append(bl,br,w);return wrap});
  const list=el("div","","optlist");list.append(...rows);
  if(!rows.length)list.append(el("p",q?`Nothing matches “${q}”.`:"Nothing in "+curGroup+" yet."));
- [...$("opts").children].forEach(c=>{if(c!==searchWrap)c.remove()});$("opts").append(tabs,list);if(!searchWrap.parentNode)$("opts").prepend(searchWrap);tabs.scrollLeft=sl;centerTab();
+ [...$("opts").children].forEach(c=>{if(c!==searchWrap)c.remove()});$("opts").append(tabs,list,el("p","Swipe right to edit, left to remove.","swhint"));if(!searchWrap.parentNode)$("opts").prepend(searchWrap);tabs.scrollLeft=sl;centerTab();
  $("cur").replaceChildren(row_($("ex").value));
 }
 const key="gymlog";
@@ -597,8 +646,9 @@ function local(){
  const save=()=>{render();localStorage.setItem(key,JSON.stringify(sets))};
  try{custom=(JSON.parse(localStorage.getItem(key+"ex"))||[]).map(c=>typeof c==="string"?{name:c}:c)}catch(e){}
  try{hidden=JSON.parse(localStorage.getItem(key+"hidden"))||[]}catch(e){}
- store={setHidden:async a=>{hidden=a;fill();localStorage.setItem(key+"hidden",JSON.stringify(a))},add:async s=>{sets.push(s);save()},remove:async id=>{sets=sets.filter(s=>s.id!==id);save()},
-  addEx:async(n,m,ic,g)=>{custom.push({name:n,m,ic,g});render();localStorage.setItem(key+"ex",JSON.stringify(custom))}};
+ try{Object.assign(alias,JSON.parse(localStorage.getItem(key+"alias"))||{})}catch(e){}
+ store={setAlias:async a=>{Object.assign(alias,a);localStorage.setItem(key+"alias",JSON.stringify(alias));render()},setHidden:async a=>{hidden=a;fill();localStorage.setItem(key+"hidden",JSON.stringify(a))},add:async s=>{sets.push(s);save()},remove:async id=>{sets=sets.filter(s=>s.id!==id);save()},
+  addEx:async(n,m,ic,g,sp="")=>{custom.push({name:n,m,ic,g,s:sp});render();localStorage.setItem(key+"ex",JSON.stringify(custom))}};
  ready("Saved in this browser only.");
 }
 function ready(t){$("msg").textContent=t;$("add").disabled=false;if(sets[0])fill(sets[0].ex);render()}
@@ -612,7 +662,9 @@ function ready(t){$("msg").textContent=t;$("add").disabled=false;if(sets[0])fill
  const exs=db.collection("data/users/"+id+"/lists/exercises");
  const cfg=db.collection("data/users/"+id+"/lists/settings").doc("hidden");
  cfg.onSnapshot(s=>{hidden=s.exists?[...s.data().names]:[];fill()},()=>$("msg").textContent="Couldn’t load your removed exercises.");
- store={setHidden:async a=>{await cfg.set({names:a});hidden=a;fill()},add:s=>col.doc(s.id).set(s),remove:i=>col.doc(i).delete(),addEx:(n,m,ic,g)=>exs.doc("e"+Date.now()).set({name:n,m,ic,g})};
+ const cfgA=db.collection("data/users/"+id+"/lists/settings").doc("alias");
+ cfgA.onSnapshot(s=>{if(s.exists)Object.assign(alias,s.data().map||{});render()},()=>{});
+ store={setAlias:async a=>{await cfgA.set({map:a});Object.assign(alias,a);render()},setHidden:async a=>{await cfg.set({names:a});hidden=a;fill()},add:s=>col.doc(s.id).set(s),remove:i=>col.doc(i).delete(),addEx:(n,m,ic,g,sp="")=>exs.doc("e"+Date.now()).set({name:n,m,ic,g,s:sp})};
  exs.onSnapshot(q=>{custom=q.docs.map(d=>({...d.data()}));fill();body()},()=>$("msg").textContent="Couldn’t load your added exercises.");
  let first=true;
  col.orderBy("ts","desc").limit(1000).onSnapshot(q=>{sets=q.docs.map(d=>({...d.data()}));if(first){first=false;ready("Synced privately to your account.")}else render()},
@@ -713,6 +765,39 @@ function drawIcons(){
   b.onclick=()=>{pickedIcon=n;drawIcons()};return b}));
 }
 drawIcons();
+let edCur=null,edIcon="";
+function drawEdIcons(){
+ $("edIcons").replaceChildren(...["",...Object.keys(figs)].map(n=>{
+  const b=el("button"),s=row_(n||"Standing");s.lastChild.remove();
+  b.append(s);b.title=n||"Standing";b.setAttribute("aria-label",n||"Standing figure");b.setAttribute("aria-pressed",n===edIcon);
+  b.onclick=()=>{edIcon=n;drawEdIcons()};return b}));
+}
+$("edGroup").append(...GROUPS.map(g=>{const o=el("option",g);o.value=g;return o}));
+$("edMuscle").append(...Object.entries(muscle).map(([v,t])=>{const o=el("option",t);o.value=v;return o}));
+function openEdit(n){
+ const mu=musOf(n),fg=iconOf(n);
+ edCur={name:n,m:mu[0]||"C",s:mu[1]||""};
+ edIcon=figs[fg]?fg:"";
+ $("edName").value=n;$("edGroup").value=groupOf(n)||curGroup||"Chest";$("edMuscle").value=edCur.m[0];
+ drawEdIcons();$("pick").open=false;$("edit").hidden=false;
+}
+$("edCancel").onclick=()=>{$("edit").hidden=true};
+$("edSave").onclick=async()=>{
+ const nn=$("edName").value.trim().slice(0,60);
+ if(!nn){$("msg").textContent="Give the exercise a name.";return}
+ const all=[...new Set([...Object.keys(EX),...custom.filter(c=>c.g).map(c=>c.name)])];
+ if(nn.toLowerCase()!==edCur.name.toLowerCase()&&all.some(x=>x.toLowerCase()===nn.toLowerCase())){$("msg").textContent="That name is already used.";$("edit").hidden=true;return}
+ const mv=$("edMuscle").value,m=(mv===edCur.m[0]&&edCur.m.length>1)?edCur.m:mv;
+ try{
+  await store.addEx(nn,m,edIcon,$("edGroup").value,edCur.s);
+  if(nn!==edCur.name){
+   const a={...alias};for(const k in a)if(a[k]===edCur.name)a[k]=nn;a[edCur.name]=nn;
+   await store.setAlias(a);
+   await store.setHidden([...hidden.filter(x=>x!==nn),edCur.name]);
+  }
+  $("edit").hidden=true;render();fill(nn);stats();$("msg").textContent=`Saved ${nn}.`;
+ }catch(e){$("msg").textContent="Couldn’t save the changes. Try again."}
+};
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
  document.querySelectorAll("nav button").forEach(o=>{o.toggleAttribute("aria-current",false);$("t-"+o.dataset.t).hidden=o!==b});
  b.setAttribute("aria-current","page");$("msg").textContent="";
@@ -722,7 +807,7 @@ document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
 });
 const read=k=>{try{return JSON.parse(localStorage.getItem(key+k))||[]}catch(e){return[]}};
 $("exp").onclick=async()=>{
- const f=new File([JSON.stringify({sets,custom,hidden})],"gym-backup.json",{type:"application/json"});
+ const f=new File([JSON.stringify({sets,custom,hidden,alias})],"gym-backup.json",{type:"application/json"});
  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]})}catch(e){}return}
  const a=el("a");a.href=URL.createObjectURL(f);a.download=f.name;a.click();
 };
@@ -736,6 +821,9 @@ $("file").onchange=async()=>{
   localStorage.setItem(key,JSON.stringify([...byId.values()]));
   localStorage.setItem(key+"ex",JSON.stringify([...ex.values()]));
   localStorage.setItem(key+"hidden",JSON.stringify([...new Set([...read("hidden"),...d.hidden])]));
+  if(d.alias&&typeof d.alias==="object"){let cur={};try{cur=JSON.parse(localStorage.getItem(key+"alias"))||{}}catch(e){}
+   const clean={};for(const [k,v] of Object.entries(d.alias))if(typeof v==="string")clean[k]=v;
+   localStorage.setItem(key+"alias",JSON.stringify({...cur,...clean}))}
   location.reload();
  }catch(e){$("msg").textContent="That file isn\u2019t a Gym Log backup."}
 };
