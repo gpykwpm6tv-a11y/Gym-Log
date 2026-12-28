@@ -259,6 +259,27 @@ main{padding-top:34px}
 .obr{right:0;justify-content:flex-end;background:#e5534b;color:#fff}
 .obr.armed{background:#c4302b}
 .swhint{flex:none;margin:6px 0 2px;text-align:center;font-size:11px;color:var(--mute)}
+nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;min-height:52px;padding:4px 2px}
+nav svg{width:20px;height:20px;stroke-width:1.8}
+nav{position:relative}
+nav [aria-current="page"]{background:none}
+nav button{position:relative;z-index:1;transition:color .25s}
+#navPill{position:absolute;left:0;top:6px;width:0;height:0;border-radius:99px;background:rgba(200,245,138,.16);pointer-events:none;transition:transform .3s cubic-bezier(.4,0,.2,1),width .3s cubic-bezier(.4,0,.2,1)}
+main>section:not([hidden]){animation:fadein .25s ease}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+.gd{stroke:rgba(200,245,138,.45);stroke-width:1;stroke-dasharray:3 3}
+.sel{fill:var(--blue);stroke:#fff;stroke-width:2}
+svg.chart{touch-action:manipulation;cursor:pointer}
+.detail{color:var(--ink);font-size:13px;margin:8px 0 2px;line-height:1.4}
+.detail b{color:var(--blue)}
+.set-row .grp{gap:3px}
+.set-row .grp button{width:40px;min-width:40px;min-height:58px;font-size:26px;font-weight:500;line-height:1}
+.set-row .grp button:active:not(:disabled){background:rgba(200,245,138,.22)}
+.set-row .num{min-height:58px;font-size:20px}
+.set-row .ok,.set-row .undo{min-height:58px}
+.set-row .grp button{width:38px;min-width:38px}
+.set-row .num{padding:0;letter-spacing:-.3px}
+.set-row .num.long{font-size:16px}
 </style></head><body><main>
 <section id="t-log"><div class="card">
 <select id="ex" hidden></select>
@@ -308,7 +329,7 @@ main{padding-top:34px}
   <div class="row"><button id="edCancel">Cancel</button><button id="edSave" class="primary">Save</button></div>
  </div>
 </div>
-<nav><button data-t="log" aria-current="page">Log</button><button data-t="muscles">Muscles</button><button data-t="progress">Progression</button><button data-t="history">History</button></nav>
+<nav><span id="navPill"></span><button data-t="log" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 7v10M3 9v6M18 7v10M21 9v6M6 12h12"/></svg><span>Log</span></button><button data-t="muscles"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2"/><path d="M12 8v7M8 10l4-2 4 2M9 21l3-6 3 6"/></svg><span>Muscles</span></button><button data-t="progress"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg><span>Progression</span></button><button data-t="history"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>History</span></button></nav>
 <script>
 const $=id=>document.getElementById(id);
 let sets=[],custom=[],store;
@@ -500,8 +521,10 @@ function centerTab(){
 }
 $("pick").addEventListener("toggle",centerTab);
 $("pick").addEventListener("toggle",()=>{if(!$("pick").open&&q){searchEl.value="";q="";fill()}});
+let progSel=null,progEx="";
 function prog(){
  const ex=$("ex").value,mine=sets.filter(s=>s.ex===ex&&!s.wu).sort((a,b)=>a.ts-b.ts);
+ if(ex!==progEx){progEx=ex;progSel=null}
  const days=new Map();
  for(const s of mine){const k=new Date(s.ts).toDateString();if(!days.has(k))days.set(k,[]);days.get(k).push(s)}
  const sess=[...days.values()].map(a=>({ts:a[0].ts,sets:a,top:Math.max(...a.map(kg))}));
@@ -519,10 +542,15 @@ function prog(){
   const line=vals.map((v,i)=>`${i?"L":"M"}${X(i).toFixed(1)} ${Y(v).toFixed(1)}`).join("");
   const area=`${line}L${X(pts.length-1).toFixed(1)} ${H-B}L${X(0).toFixed(1)} ${H-B}Z`;
   const grid=[y1,(y0+y1)/2,y0].map(v=>`<line x1="${L}" x2="${W-R}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" class="gl"/><text x="${L-6}" y="${(Y(v)+3).toFixed(1)}" class="gt" text-anchor="end">${Math.round(v*10)/10}</text>`).join("");
-  const dots=pts.map((s,i)=>`<circle cx="${X(i).toFixed(1)}" cy="${Y(vals[i]).toFixed(1)}" r="${s.pb?5:3.5}" class="${s.pb?"pb":"pt"}"/>`).join("");
+  const si0=pts.findIndex(s=>s.ts===progSel),si=si0<0?pts.length-1:si0,ss=pts[si];
+  const dots=pts.map((s,i)=>{const on=i===si;return `<circle cx="${X(i).toFixed(1)}" cy="${Y(vals[i]).toFixed(1)}" r="${on?6:s.pb?5:3.5}" class="${on?"sel":s.pb?"pb":"pt"}"/>`}).join("");
+  const gx=X(si).toFixed(1),guide=`<line x1="${gx}" x2="${gx}" y1="${T}" y2="${H-B}" class="gd"/>`;
+  const detail=`<b>${new Date(ss.ts).toLocaleDateString(undefined,{weekday:"short",day:"numeric",month:"short"})}</b> · ${cv(ss.top)} ${u}${ss.pb?" · new best":""}<br>${ss.sets.map(x=>`${x.w}×${x.reps}`).join(" · ")}`;
   const idx=[...new Set([0,pts.length>4?Math.floor((pts.length-1)/2):0,pts.length-1])];
   const xl=idx.map(i=>`<text x="${X(i).toFixed(1)}" y="${H-8}" class="gt" text-anchor="${i===0?"start":i===pts.length-1?"end":"middle"}">${fmt(pts[i].ts)}</text>`).join("");
-  box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="Top weight per session"><defs><linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c8f58a" stop-opacity=".35"/><stop offset="1" stop-color="#c8f58a" stop-opacity="0"/></linearGradient></defs>${grid}<path d="${area}" class="ar"/><path d="${line}" class="ln"/>${dots}${xl}</svg><p class="cap">Top weight each session (${u}). Filled dots are new bests.</p>`;
+  box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="Top weight per session"><defs><linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c8f58a" stop-opacity=".35"/><stop offset="1" stop-color="#c8f58a" stop-opacity="0"/></linearGradient></defs>${grid}${guide}<path d="${area}" class="ar"/><path d="${line}" class="ln"/>${dots}${xl}</svg><p class="cap detail">${detail}</p><p class="cap">Tap the chart to see a session. Filled dots are new bests.</p>`;
+  const sv=box.querySelector("svg");
+  sv.addEventListener("pointerdown",e=>{const r=sv.getBoundingClientRect(),x=(e.clientX-r.left)*(W/r.width);let bi=0,bd=1e9;pts.forEach((s,i)=>{const d=Math.abs(X(i)-x);if(d<bd){bd=d;bi=i}});progSel=pts[bi].ts;prog()});
  }
  const first=sess[0],last=sess[sess.length-1],diff=Math.round((cv(last.top)-cv(first.top))*10)/10;
  for(const [t,v] of [["Best",cv(best)+" "+u],["Latest",cv(last.top)+" "+u],["Since first",(diff>0?"+":"")+diff+" "+u]]){
@@ -690,10 +718,11 @@ function drawSets(){
    inp.type="number";inp.inputMode=mode;inp.min=min;if(mode==="decimal")inp.step="any";inp.value=p[key];
    inp.setAttribute("aria-label",`${label}, set ${i+1}`);
    m.setAttribute("aria-label",`Less ${label.toLowerCase()}, set ${i+1}`);pl.setAttribute("aria-label",`More ${label.toLowerCase()}, set ${i+1}`);
-   m.onclick=()=>{p[key]=Math.max(min,(parseFloat(inp.value)||0)-step);inp.value=p[key]};
-   pl.onclick=()=>{p[key]=(parseFloat(inp.value)||0)+step;inp.value=p[key]};
-   inp.oninput=()=>{p[key]=inp.value};
-   g.append(m,inp,pl);return [g,inp,m,pl];
+   const fit=()=>inp.classList.toggle("long",String(inp.value).length>=3);
+   m.onclick=()=>{p[key]=Math.max(min,(parseFloat(inp.value)||0)-step);inp.value=p[key];fit()};
+   pl.onclick=()=>{p[key]=(parseFloat(inp.value)||0)+step;inp.value=p[key];fit()};
+   inp.oninput=()=>{p[key]=inp.value;fit()};
+   fit();g.append(m,inp,pl);return [g,inp,m,pl];
   };
   const [wg,wi,wm,wp]=stepper("w",2.5,0,"Weight","decimal"),[rg,ri,rm_,rp]=stepper("r",1,1,"Reps","numeric");
   const top=el("div","","sh"),line=el("div","","sl");
@@ -798,9 +827,20 @@ $("edSave").onclick=async()=>{
   $("edit").hidden=true;render();fill(nn);stats();$("msg").textContent=`Saved ${nn}.`;
  }catch(e){$("msg").textContent="Couldn’t save the changes. Try again."}
 };
+function movePill(animate=true){
+ const p=$("navPill"),a=document.querySelector('nav [aria-current="page"]');
+ if(!a||!a.offsetWidth)return;
+ p.style.transition=animate?"":"none";
+ p.style.top=a.offsetTop+"px";p.style.width=a.offsetWidth+"px";p.style.height=a.offsetHeight+"px";
+ p.style.transform=`translateX(${a.offsetLeft}px)`;
+}
+movePill(false);
+addEventListener("load",()=>movePill(false));
+addEventListener("resize",()=>movePill(false));
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>movePill(false));
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
  document.querySelectorAll("nav button").forEach(o=>{o.toggleAttribute("aria-current",false);$("t-"+o.dataset.t).hidden=o!==b});
- b.setAttribute("aria-current","page");$("msg").textContent="";
+ b.setAttribute("aria-current","page");movePill();$("msg").textContent="";
  if(b.dataset.t==="progress")$("progSlot").append($("pickRow"));
  else if($("pickRow").parentNode!==$("ex").parentNode)$("ex").after($("pickRow"));
  body();prog();document.querySelector("main").scrollTop=0;
