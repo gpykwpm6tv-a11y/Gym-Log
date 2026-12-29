@@ -293,8 +293,6 @@ main[data-dir="r"]>section:not([hidden]){animation:inR .28s ease}
 .mi-r{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-top:1px solid rgba(255,255,255,.07);font-size:14px}
 .mi-r small{color:var(--mute);white-space:nowrap}
 .mi-e{color:var(--mute);font-size:13px;margin:2px 0}
-#note{width:100%;min-height:44px;margin-top:8px;padding:0 14px;border-radius:14px;font-size:15px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1)}
-#note::placeholder{color:var(--mute)}
 </style></head><body><main>
 <section id="t-log"><div class="card">
 <select id="ex" hidden></select>
@@ -310,7 +308,6 @@ main[data-dir="r"]>section:not([hidden]){animation:inR .28s ease}
 <p id="stats">Pick an exercise.</p>
 <div id="nudge" hidden></div>
 <div id="sets"></div>
-<input id="note" placeholder="Note for this exercise (e.g. seat on 4)" maxlength="200" aria-label="Note for this exercise" autocomplete="off">
 <button id="addSet">Add set</button>
 <p class="cap" style="text-align:center">Hold <b>Log</b> on set 1 to make it a warm up (not counted in progression or muscles). Swipe a set left to delete it, or tap Undo to un-log one.</p>
 </div></section>
@@ -661,7 +658,7 @@ function stats(){
  for(const w of $("opts").querySelectorAll(".opt"))w.classList.toggle("on",w.dataset.n===$("ex").value);
  const n=$("ex").value.trim().toLowerCase();
  const m=sets.filter(s=>s.ex.toLowerCase()===n);
- if(n!==filled){filled=n;plan=buildPlan(m);unit="kg";drawSets();saveNote();noteEx=$("ex").value;$("note").value=notes[noteEx]||""}
+ if(n!==filled){filled=n;plan=buildPlan(m);unit="kg";drawSets()}
  nudge();
  if(!m.length){$("stats").textContent=n?"First time logging this one.":"Pick an exercise.";return}
  const best=m.reduce((a,b)=>kg(b)>kg(a)?b:a),l=m[0];
@@ -704,8 +701,7 @@ function local(){
  try{custom=(JSON.parse(localStorage.getItem(key+"ex"))||[]).map(c=>typeof c==="string"?{name:c}:c)}catch(e){}
  try{hidden=JSON.parse(localStorage.getItem(key+"hidden"))||[]}catch(e){}
  try{Object.assign(alias,JSON.parse(localStorage.getItem(key+"alias"))||{})}catch(e){}
- try{notes=JSON.parse(localStorage.getItem(key+"notes"))||{}}catch(e){}
- store={setNotes:async m=>{localStorage.setItem(key+"notes",JSON.stringify(m))},setAlias:async a=>{Object.assign(alias,a);localStorage.setItem(key+"alias",JSON.stringify(alias));render()},setHidden:async a=>{hidden=a;fill();localStorage.setItem(key+"hidden",JSON.stringify(a))},add:async s=>{sets.push(s);save()},remove:async id=>{sets=sets.filter(s=>s.id!==id);save()},
+ store={setAlias:async a=>{Object.assign(alias,a);localStorage.setItem(key+"alias",JSON.stringify(alias));render()},setHidden:async a=>{hidden=a;fill();localStorage.setItem(key+"hidden",JSON.stringify(a))},add:async s=>{sets.push(s);save()},remove:async id=>{sets=sets.filter(s=>s.id!==id);save()},
   addEx:async(n,m,ic,g,sp="")=>{custom.push({name:n,m,ic,g,s:sp});render();localStorage.setItem(key+"ex",JSON.stringify(custom))}};
  ready("Saved in this browser only.");
 }
@@ -720,11 +716,9 @@ function ready(t){$("msg").textContent=t;$("add").disabled=false;if(sets[0])fill
  const exs=db.collection("data/users/"+id+"/lists/exercises");
  const cfg=db.collection("data/users/"+id+"/lists/settings").doc("hidden");
  cfg.onSnapshot(s=>{hidden=s.exists?[...s.data().names]:[];fill()},()=>$("msg").textContent="Couldn’t load your removed exercises.");
-const cfgN=db.collection("data/users/"+id+"/lists/settings").doc("notes");
- cfgN.onSnapshot(s=>{if(s.exists){notes=s.data().map||{};if(document.activeElement!==$("note"))$("note").value=notes[noteEx]||""}},()=>{});
- const cfgA=db.collection("data/users/"+id+"/lists/settings").doc("alias");
+const cfgA=db.collection("data/users/"+id+"/lists/settings").doc("alias");
  cfgA.onSnapshot(s=>{if(s.exists)Object.assign(alias,s.data().map||{});render()},()=>{});
- store={setNotes:async m=>{await cfgN.set({map:m})},setAlias:async a=>{await cfgA.set({map:a});Object.assign(alias,a);render()},setHidden:async a=>{await cfg.set({names:a});hidden=a;fill()},add:s=>col.doc(s.id).set(s),remove:i=>col.doc(i).delete(),addEx:(n,m,ic,g,sp="")=>exs.doc("e"+Date.now()).set({name:n,m,ic,g,s:sp})};
+ store={setAlias:async a=>{await cfgA.set({map:a});Object.assign(alias,a);render()},setHidden:async a=>{await cfg.set({names:a});hidden=a;fill()},add:s=>col.doc(s.id).set(s),remove:i=>col.doc(i).delete(),addEx:(n,m,ic,g,sp="")=>exs.doc("e"+Date.now()).set({name:n,m,ic,g,s:sp})};
  exs.onSnapshot(q=>{custom=q.docs.map(d=>({...d.data()}));fill();body()},()=>$("msg").textContent="Couldn’t load your added exercises.");
  let first=true;
  col.orderBy("ts","desc").limit(1000).onSnapshot(q=>{sets=q.docs.map(d=>({...d.data()}));if(first){first=false;ready("Synced privately to your account.")}else render()},
@@ -855,7 +849,6 @@ $("edSave").onclick=async()=>{
    const a={...alias};for(const k in a)if(a[k]===edCur.name)a[k]=nn;a[edCur.name]=nn;
    await store.setAlias(a);
    await store.setHidden([...hidden.filter(x=>x!==nn),edCur.name]);
-   if(notes[edCur.name]){notes[nn]=notes[edCur.name];delete notes[edCur.name];noteEx=nn;await store.setNotes(notes)}
   }
   $("edit").hidden=true;render();fill(nn);stats();$("msg").textContent=`Saved ${nn}.`;
  }catch(e){$("msg").textContent="Couldn’t save the changes. Try again."}
@@ -865,17 +858,6 @@ $("body").onclick=e=>{
  if(!p||!p.dataset.k)return;
  selMuscle=selMuscle===p.dataset.k?"":p.dataset.k;body();
 };
-let notes={},noteEx="",noteTimer=0;
-function saveNote(){
- clearTimeout(noteTimer);
- if(!noteEx)return;
- const v=$("note").value.trim().slice(0,200);
- if((notes[noteEx]||"")===v)return;
- if(v)notes[noteEx]=v;else delete notes[noteEx];
- try{Promise.resolve(store.setNotes(notes)).catch(()=>{$("msg").textContent="Couldn’t save the note."})}catch(e){}
-}
-$("note").oninput=()=>{clearTimeout(noteTimer);noteTimer=setTimeout(saveNote,500)};
-$("note").onblur=saveNote;
 function movePill(animate=true){
  const p=$("navPill"),a=document.querySelector('nav [aria-current="page"]');
  if(!a||!a.offsetWidth)return;
@@ -913,7 +895,7 @@ document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
 });
 const read=k=>{try{return JSON.parse(localStorage.getItem(key+k))||[]}catch(e){return[]}};
 $("exp").onclick=async()=>{
- const f=new File([JSON.stringify({sets,custom,hidden,alias,notes})],"gym-backup.json",{type:"application/json"});
+ const f=new File([JSON.stringify({sets,custom,hidden,alias})],"gym-backup.json",{type:"application/json"});
  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]})}catch(e){}return}
  const a=el("a");a.href=URL.createObjectURL(f);a.download=f.name;a.click();
 };
@@ -930,9 +912,6 @@ $("file").onchange=async()=>{
   if(d.alias&&typeof d.alias==="object"){let cur={};try{cur=JSON.parse(localStorage.getItem(key+"alias"))||{}}catch(e){}
    const clean={};for(const [k,v] of Object.entries(d.alias))if(typeof v==="string")clean[k]=v;
    localStorage.setItem(key+"alias",JSON.stringify({...cur,...clean}))}
-  if(d.notes&&typeof d.notes==="object"){let cur={};try{cur=JSON.parse(localStorage.getItem(key+"notes"))||{}}catch(e){}
-   const clean={};for(const [k,v] of Object.entries(d.notes))if(typeof v==="string")clean[k]=v.slice(0,200);
-   localStorage.setItem(key+"notes",JSON.stringify({...cur,...clean}))}
   location.reload();
  }catch(e){$("msg").textContent="That file isn\u2019t a Gym Log backup."}
 };
